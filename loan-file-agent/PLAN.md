@@ -73,6 +73,8 @@ Prompts to paste in Claude Code (from `loan-file-agent/`):
 | 1 | `Run AI-DLC Intent 1 (dataset, scorer, cross-checks) as described in PLAN.md §3, building exactly what §4 and §5.1 specify. PLAN.md is the source of truth. Stop at each gate.` | 20 synthetic borrowers, extended extraction schema, name fixes, extra vs unrecognised, cross-checks XC-ADDR/XC-FARM/XC-DATE, Manila date, in-process scorer |
 | 2 | `Run AI-DLC Intent 2 (loan file, borrower message, case record, cost) as described in PLAN.md §3, building exactly what §4 and §5.2 specify. PLAN.md is the source of truth. Stop at each gate.` | Cited loan file, EN + draft TL borrower message, case timeline JSON + officer note, tokens/time/cost per file |
 | 3 | `Run AI-DLC Intent 3 (bank records lookup, alteration flag) as described in PLAN.md §3, building exactly what §4 and §5.3 specify. PLAN.md is the source of truth. Stop at each gate.` | Fake bank CSV lookup + XC-BANK-ADDR, possible-alteration flag XC-ALTER, optional live scoring run |
+| 4 | `Run AI-DLC Intent 4 (case list, loan file download) as described in PLAN.md §3, building exactly what §4 and §5.4 specify. PLAN.md is the source of truth. Stop at each gate.` | Past cases list for the officer, open a past case, download the loan file as Markdown (added 2026-11-29) |
+| 5 | `Run AI-DLC Intent 5 (re-check, field visit, cost summary, case filter, print) as described in PLAN.md §3, building exactly what §4 and §5.5 specify. PLAN.md is the source of truth. Stop at each gate.` | Re-check a returning borrower against a past case, officer field-visit farm size in XC-FARM, cost/time summary, Past cases filter, print view of the loan file (added 2026-11-29) |
 
 Suggestions that conflict with §0 are declined with "decided in PLAN.md §0" and logged in `audit.md`.
 Time box: Intent 1 ≈ half a day, Intent 2 ≈ half a day, Intent 3 ≈ a few hours.
@@ -284,6 +286,35 @@ Tasks: `lookup.py` (§4.10), loan file §5 lines, XC-BANK-ADDR, `bank_lookup` ti
 Optional (needs `ANTHROPIC_API_KEY`, costs a little): `score.py --live` on all 20; commit the report. Report honestly: live misses on XC-ALTER or blurred B07 are findings, not things to hide or "fix" by editing expectations.
 
 Acceptance: offline 20/20 PASS with all keys and flags.
+
+### 5.4 Intent 4 — case list, loan file download (added 2026-11-29)
+
+Why: the road map's Part 7 asks for an officer queue ("a simple screen to open each file … and keep a record of every step"); PROBLEM.md §3 says the committee and audit need every file to be examinable later. Both reuse the case records in `runs/` (D3: no database). Nothing here approves, declines or scores (D6).
+
+Tasks:
+1. `caselog.list_cases(limit=100)` → summaries, newest first: `case_id, created_at, applicant, mode, counts {present, problem, missing}, flags [ids], lookup_status, notes (count of officer_note events)`. Unreadable or malformed files in `runs/` are skipped, not fatal.
+2. `GET /cases` → `{"cases": [...]}`.
+3. Case records also store `messages` (`{"en","tl"}`) and `counts`. `GET /cases/{case_id}` fills both in for older records that lack them (rebuilt with `gap_text` from the stored items).
+4. `GET /cases/{case_id}/loan-file.md` → the stored `loan_file_markdown` as `text/markdown; charset=utf-8` with `Content-Disposition: attachment; filename="loan-file-<case_id[:8]>.md"` (no applicant name in the file name). Same id validation as §4.8: bad id → 422, unknown → 404.
+5. UI: a **Past cases** card under the intake card (refreshed after each check and each note): table of date, applicant, gaps, flags, bank lookup, notes, with an **Open** button per row. Opening a case renders it in the same result cards (checklist, flags, loan file, message, bank records, case record with notes) from the stored record, labelled "Opened from case record <created_at>". Loan file card gets a **Download .md** link to task 4. `textContent` only.
+6. `score.py`: after the 20 borrowers, check `GET /cases` lists every case id from this run; `GET /cases/<id>/loan-file.md` returns the same markdown with the attachment header; `GET /cases/<bad>/loan-file.md` → 404/422.
+
+Acceptance: offline 20/20 PASS plus the new endpoint checks; in the browser, a case opened from Past cases shows the same checklist, flags, loan file and timeline as when it was run, and an officer note can be added to it.
+
+### 5.5 Intent 5 — re-check, field visit, cost summary, case filter, print (added 2026-11-29)
+
+Why: PROBLEM.md §7 measures bounce-backs (re-check shows what a return visit resolved); PROBLEM.md §4 lists the officer's field-visit notes as an input; the road map's Part 7 has an optional cost-to-serve table; the committee reads files on paper. Nothing here approves, declines or scores (D6); no database (D3).
+
+Tasks:
+1. **Re-check.** `/check` takes optional `previous_case` (`^[0-9a-f]{32}$`; unknown → 404; bad → 400; applicant not `names_equal` to the previous case's applicant → 400). The response and case record get `recheck = {previous_case_id, previous_created_at, resolved: [item ids], still_open: [item ids], new_gaps: [item ids], flags_cleared: [ids], flags_new: [ids]}` (`resolved` = not present before, present now; `still_open` = not present before or now; `new_gaps` = present before, not now). Timeline step `recheck_compared` after `bank_lookup`, before `loan_file_built`. Not added to the loan file (its layout stays §4.6).
+2. **Return-visit sample.** The generator also writes `samples/borrowers/B14-R/` (Teresa Lopez's second visit: valid ID, RSBSA brought, no unrelated photo; expected all present) with an `expected.json` that has `"return_of": "B14"`. `use_samples` accepts `^B\d{2}(-R)?$`. `/status` lists it under `returns: [{id, applicant, return_of}]`; `borrowers` and the 20/20 score are unchanged.
+3. **Field visit.** `/check` takes optional `field_farm_size_ha` (number > 0, ≤ 1000) and `field_note` (≤ 1000 chars). Stored in the case record as `field_visit`; `received` timeline detail says whether it was given. XC-FARM includes the officer's farm size as source `officer field visit`. Loan file §4 adds `- Farm size (officer field visit): <x> ha [src: officer field visit]`. The free-text note is kept in the case record and shown in the UI, **not** in the loan file (officer free text could contain decision words).
+4. **Cost and time summary.** `list_cases` rows add `totals` (`ms, input_tokens, output_tokens, cost_usd`). The Past cases card shows one line over the listed cases: count, average reading ms per case, total tokens, total cost (or "n/a" when no case has a cost).
+5. **Past cases filter.** Client-side: text filter on applicant, checkboxes "has gaps" and "has flags".
+6. **Print view.** Loan file card gets **Print**; `@media print` shows only the loan file text (no buttons, no other cards).
+7. `score.py`: B14 then B14-R with `previous_case` → `resolved = [identity, farmer_registration]`, `still_open = []`, timeline has `recheck_compared`; re-check with another applicant's case → 400; unknown case → 404. B01 with `field_farm_size_ha=3.0` → XC-FARM raised citing `officer field visit`; with `1.9` → not raised. `/cases` rows carry `totals`.
+
+Acceptance: offline 20/20 PASS plus the new checks; browser: re-check B14 → B14-R shows 2 resolved; field farm size 3.0 on B01 raises XC-FARM; filter narrows the list; print preview shows only the loan file.
 
 ---
 

@@ -1,0 +1,12 @@
+{
+  "doc_type": "lease_agreement",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Fernando Aguilar",
+  "issue_date": "2025-10-25",
+  "expiry_date": "2028-10-29",
+  "address": "Sitio Ilaya, Brgy. San Isidro, Sample Town",
+  "farm_size_ha": 1.8,
+  "amount_php": null,
+  "alteration_signs": []
+}

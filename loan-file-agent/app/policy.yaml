@@ -6,10 +6,12 @@
 # name_match:   the name on the document must match the applicant
 # expiry:       if the document shows an expiry date, it must not be in the past
 # max_age_days: the issue date must be no older than this many days
+# label_tl:     DRAFT Tagalog label for the borrower message (a native speaker must check it)
 
 items:
   - id: identity
     label: Valid government ID
+    label_tl: Valid na government ID  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.1
     accepts: [national_id, other_gov_id]
     name_match: true
@@ -17,18 +19,21 @@ items:
 
   - id: farm_tenure
     label: Proof of farm tenure (title, tax declaration, lease, or barangay farmer certification)
+    label_tl: Patunay ng pagmamay-ari o paggamit ng sakahan (titulo, tax declaration, kontrata ng upa, o sertipikasyon ng barangay)  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.2
     accepts: [land_title, tax_declaration, lease_agreement, barangay_farmer_cert]
     name_match: true
 
   - id: farmer_registration
     label: RSBSA farmer registration certificate
+    label_tl: RSBSA registration certificate  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.3
     accepts: [rsbsa_certificate]
     name_match: true
 
   - id: barangay_clearance
     label: Barangay clearance issued within the last 6 months
+    label_tl: Barangay clearance na inisyu sa loob ng huling 6 na buwan  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.4
     accepts: [barangay_clearance]
     name_match: true
@@ -36,12 +41,33 @@ items:
 
   - id: income_evidence
     label: Income evidence (GCash/e-wallet statement or buyer receipts)
+    label_tl: Patunay ng kita (GCash/e-wallet statement o resibo mula sa buyer)  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.5
     accepts: [gcash_statement, buyer_receipt]
     name_match: true
 
   - id: application_form
     label: Signed loan application form
+    label_tl: Pirmadong loan application form  # DRAFT Tagalog: a native speaker must check it
     clause: POL-AGRI-1.6
     accepts: [loan_application]
     name_match: true
+
+# Cross-checks between documents (crosscheck.py). Flags are for the officer to look into;
+# they never change a checklist status. Clause IDs are PLACEHOLDERS, as above.
+cross_checks:
+  - id: XC-ADDR
+    clause: POL-AGRI-2.1
+    label: Residence address consistent across ID, barangay clearance and application
+  - id: XC-FARM
+    clause: POL-AGRI-2.2
+    label: Farm size consistent across tenure document, RSBSA and application (within 10%)
+  - id: XC-DATE
+    clause: POL-AGRI-2.3
+    label: Document dates plausible (not dated in the future; expiry after issue)
+  - id: XC-ALTER
+    clause: POL-AGRI-2.4
+    label: Possible alteration noted by the reader; officer to inspect the original
+  - id: XC-BANK-ADDR
+    clause: POL-AGRI-2.5
+    label: Address on documents matches the bank's customer record

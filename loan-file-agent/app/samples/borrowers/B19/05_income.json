@@ -1,0 +1,12 @@
+{
+  "doc_type": "buyer_receipt",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Fernando Aguilar",
+  "issue_date": "2026-11-09",
+  "expiry_date": null,
+  "address": null,
+  "farm_size_ha": null,
+  "amount_php": 12000.0,
+  "alteration_signs": []
+}
