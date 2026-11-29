@@ -6,10 +6,10 @@
 <title>RuriBot · Agri Loan Gap List</title>
 <style>
   :root { --bg:#f6f5f0; --fg:#1d1d1b; --muted:#66655f; --card:#fff; --line:#dedcd2;
-          --ok:#1d7a46; --warn:#a15c00; --bad:#b3261e; --accent:#2c5fa8; }
+          --ok:#1d7a46; --warn:#a15c00; --bad:#b3261e; --accent:#2c5fa8; --on-accent:#fff; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#161614; --fg:#ececE6; --muted:#a3a29a; --card:#20201d; --line:#383731;
-            --ok:#5fcf8c; --warn:#f0b04a; --bad:#ff8b82; --accent:#8db6f2; } }
+            --ok:#5fcf8c; --warn:#f0b04a; --bad:#ff8b82; --accent:#8db6f2; --on-accent:#161614; } }
   * { box-sizing: border-box; }
   body { margin:0; background:var(--bg); color:var(--fg); font:16px/1.45 system-ui,sans-serif; }
   main { max-width:860px; margin:0 auto; padding:24px 16px 64px; }
@@ -25,15 +25,17 @@
   #names { margin:10px 0 0; padding-left:18px; color:var(--muted); font-size:.9rem; }
   .row { display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
   button { padding:10px 16px; border-radius:8px; border:1px solid var(--accent); background:var(--accent);
-           color:#fff; font:inherit; cursor:pointer; }
+           color:var(--on-accent); font:inherit; cursor:pointer; }
   button.alt { background:transparent; color:var(--accent); }
+  a { color:var(--accent); }
   button:disabled { opacity:.5; cursor:wait; }
   #banner { padding:8px 12px; border-radius:8px; margin-bottom:16px; font-size:.9rem; background:var(--card); border:1px solid var(--line); }
   #banner.offline { border-color:var(--warn); color:var(--warn); }
   #banner.none { border-color:var(--bad); color:var(--bad); }
   #err { color:var(--bad); margin-top:12px; }
   table { width:100%; border-collapse:collapse; font-size:.92rem; }
-  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top; overflow-wrap:anywhere; }
+  table.wide td { overflow-wrap:normal; }
   th { color:var(--muted); font-weight:600; }
   .pill { display:inline-block; padding:2px 9px; border-radius:99px; font-size:.8rem; font-weight:600; border:1px solid currentColor; white-space:nowrap; }
   .present { color:var(--ok); } .problem { color:var(--warn); } .missing { color:var(--bad); }

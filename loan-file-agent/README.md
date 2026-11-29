@@ -10,6 +10,7 @@ The model only reads documents; the officer makes every decision.
 - Plan and specs: [PLAN.md](PLAN.md)
 - Rules for Claude: [CLAUDE.md](CLAUDE.md)
 - AI-DLC record (requirements, code plans, test results, approvals): [aidlc-docs/](aidlc-docs/)
+- Workshop demo script (10 minutes): [DEMO.md](DEMO.md)
 
 ## Run
 

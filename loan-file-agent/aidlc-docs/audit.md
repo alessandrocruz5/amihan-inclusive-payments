@@ -69,3 +69,7 @@ Append-only. Times are Asia/Manila. Newest entries at the bottom.
 - Ian: "Got it, does that still align with the docs? Check other folders". Read `ruri-bot/PROBLEM.md`, `docs/plans/2026-11-26-mvp-hardening` and the road map PDF (text pulled with macOS PDFKit).
 - Finding: PROBLEM.md and the MVP-hardening plan agree (the MVP plan's D1 says "MCP scope = ops only; the app exposes no MCP server"). The road map's Part 7 asks for more than PLAN.md builds: "A fully working agentic AI" on "Amihan agentic tools", an agent loop with borrower chat (Day 4), and a recorded officer decision (Day 5). PLAN.md D5/D6/D8 left these out on purpose. The road map does not mention MCP. Waiting on Ian's decision.
 - Ian: "Keep this for now, it can always be refactored. Continue" → current scope kept (PLAN.md §0 unchanged); an agent loop / MCP can be added later as a refactor. Feature complete; committing locally (not pushed).
+
+## 2026-11-29 · Polish and demo prep (outside the intents)
+- Ian: "I think we can continue working on this feature branch" → chose "Polish and demo prep"; then "Let's implement the low hanging ones first".
+- Done: branch tracks `origin/feature/loan-file-agent-intent-1`; long file names wrap in table cells on phones; dark mode: button text and links readable; `DEMO.md` (10-minute script for PLAN.md §7, results checked against the samples), linked from README. `score.py` still 20/20 PASS. UI-only changes.
