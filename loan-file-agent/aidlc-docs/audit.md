@@ -86,3 +86,17 @@ Append-only. Times are Asia/Manila. Newest entries at the bottom.
 - Stage 4: `score.py` → 20/20 PASS, case endpoint checks 13/13 (4 new), exit 0; report `app/reports/score-offline-20261129-1158.md`. Browser test: reopened case identical to the original run, note added, download matches. Wrote `intent-4/build-and-test.md`.
 - Gate: waiting for Ian's approval of build and test.
 - Ian: "Continue" → Intent 4 build and test approved (standing rule). Committed locally.
+
+## 2026-11-29 · Intent 5 · Stage 1 (requirements)
+- Ian: "What features can we push still" → listed; "If these features are straight forward, you could develop them in one shot" → all five non-§0 features bundled as Intent 5.
+- Added PLAN.md §5.5 and a §3 prompt row. Wrote `intent-5/requirements.md` (R1–R7; field-visit free text kept out of the loan file).
+- Gate: waiting for Ian's approval of requirements and the PLAN.md addition.
+- Ian: "Continue" → Intent 5 requirements and PLAN.md §5.5 approved (standing rule).
+
+## 2026-11-29 12:16 · Intent 5 · Stages 2–4
+- Stage 2: `intent-5/code-plan.md`. Stage 3: implemented R1–R7; `intent-5/code-summary.md`.
+- Fixed during testing: field-visit inputs carried over to the next check (now cleared); print view dark background (now white).
+- Stage 4: `score.py` → 20/20 PASS, case endpoint checks 22/22 (9 new), exit 0; report `app/reports/score-offline-20261129-1215.md`. Browser test: re-check, field visit, filter, summary, print all OK, no JS errors. Wrote `intent-5/build-and-test.md`.
+- Gate: waiting for Ian's approval of build and test.
+- Ian: "The ones I tested worked but I don't know how to test some." → gave step-by-step test list. Ian: "Maybe you just validate it" → ran all 23 steps in headless Chrome against the port-8000 server: 23/23 PASS (one test-script bug fixed; no app change). Added to `intent-5/build-and-test.md`. Gate still open.
+- Ian: "Continue" → Intent 5 build and test approved (standing rule). Committed locally.

@@ -237,6 +237,12 @@ BORROWERS = [
     ("B20", "Carmela Reyes", b20, {}, [], ["01_id.png"], [], "not_found"),
 ]
 
+# Return visits (PLAN.md §5.5): the same applicant comes back with the gaps fixed. Not part of the 20.
+# (folder, applicant, change, return_of)
+RETURNS = [
+    ("B14-R", "Teresa Lopez", none, "B14"),  # valid ID, RSBSA brought, unrelated photo left at home
+]
+
 CUSTOMERS = [
     ("customer_id", "full_name", "birth_date", "address", "member_since"),
     ("C0001", "Juan Dela Paz", "1980-02-14", "Brgy. San Isidro, Sample Town", "2019-06-01"),
@@ -265,7 +271,9 @@ def main():
         if old.is_file():
             old.unlink()
     shutil.rmtree(OUT, ignore_errors=True)
-    for bid, applicant, change, statuses, unrec, extra, flags, lookup in BORROWERS:
+    cases = [(b, a, c, st, u, e, f, lk, None) for b, a, c, st, u, e, f, lk in BORROWERS]
+    cases += [(b, a, c, {}, [], [], [], "not_found", of) for b, a, c, of in RETURNS]
+    for bid, applicant, change, statuses, unrec, extra, flags, lookup, return_of in cases:
         folder = OUT / bid
         folder.mkdir(parents=True)
         docs = copy.deepcopy(base_docs(applicant))
@@ -275,11 +283,13 @@ def main():
             (folder / f"{stem}.json").write_text(json.dumps(sidecar(d), indent=2) + "\n")
         expected = {"applicant": applicant, "status": {i: statuses.get(i, "present") for i in ITEMS},
                     "unrecognised": unrec, "extra": extra, "flags": flags, "lookup": lookup}
+        if return_of:
+            expected["return_of"] = return_of
         (folder / "expected.json").write_text(json.dumps(expected, indent=2) + "\n")
     BANK.mkdir(parents=True, exist_ok=True)
     write_csv(BANK / "customers.csv", CUSTOMERS)
     write_csv(BANK / "loans.csv", LOANS)
-    print(f"Wrote {len(BORROWERS)} borrowers to {OUT.relative_to(BASE)} and bank export to "
+    print(f"Wrote {len(BORROWERS)} borrowers + {len(RETURNS)} return visit(s) to {OUT.relative_to(BASE)} and bank export to "
           f"{BANK.relative_to(BASE)} (today = {TODAY.isoformat()} Asia/Manila)")
 
 

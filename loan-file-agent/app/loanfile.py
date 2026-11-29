@@ -68,7 +68,7 @@ def section_bank(lookup):
     return lines
 
 
-def section_evidence(docs):
+def section_evidence(docs, field_farm_ha=None):
     farm, income, requested, addresses = [], [], [], []
     for n, d in docs.items():
         if not d["legible"]:
@@ -82,6 +82,8 @@ def section_evidence(docs):
                 requested.append(f"- Requested loan amount: {php(d['amount_php'])} [src: {n}]")
         if d.get("address"):
             addresses.append(f"- Address on {n}: {one_line(d['address'])} [src: {n}]")
+    if field_farm_ha:
+        farm.append(f"- Farm size (officer field visit): {field_farm_ha:g} ha [src: officer field visit]")
     lines = farm + income + requested + addresses
     return lines or ["- No farm size, amount or address could be read [src: reader output]"]
 
@@ -105,13 +107,14 @@ def section_open_items(items, unrecognised, extra):
 
 
 def build_loan_file(applicant, items, flags, docs, unrecognised, extra, lookup, meta):
-    """meta: {"case_id", "prepared" (YYYY-MM-DD, Asia/Manila), "checks_run": [clause, ...]}.
+    """meta: {"case_id", "prepared" (YYYY-MM-DD, Asia/Manila), "checks_run": [clause, ...],
+    "field_farm_size_ha" (optional officer estimate)}. The officer's free-text field note is never included.
     lookup: result of lookup.lookup() (section 5, Bank records), or None to leave section 5 out."""
     sections = [
         {"title": "1. Applicant", "lines": section_applicant(applicant, docs)},
         {"title": "2. Checklist", "lines": section_checklist(items)},
         {"title": "3. Cross-check flags", "lines": section_flags(flags, meta["checks_run"])},
-        {"title": "4. Evidence read from documents", "lines": section_evidence(docs)},
+        {"title": "4. Evidence read from documents", "lines": section_evidence(docs, meta.get("field_farm_size_ha"))},
         *([{"title": "5. Bank records", "lines": section_bank(lookup)}] if lookup else []),
         {"title": "6. Open items for the borrower (one visit)", "lines": section_open_items(items, unrecognised, extra)},
     ]

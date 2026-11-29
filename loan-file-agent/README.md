@@ -26,7 +26,7 @@ DEMO_OFFLINE=1 .venv/bin/uvicorn app:app --port 8000       # offline demo, no AP
 The committed samples use dates relative to the day they were generated (2026-11-29). If `score.py` starts
 failing on dates (e.g. a clearance becomes "too old"), rerun `generate_samples.py`.
 
-Status (2026-11-29): Intents 1-4 done and approved (Intent 4: Past cases list, reopen a case, download the loan file); offline score 20/20. Not yet done: a live scoring run,
+Status (2026-11-29): Intents 1-5 done and approved (Intent 4: Past cases, reopen, download; Intent 5: re-check a returning borrower against a past case, officer field visit, cost/time summary, case filter, print); offline score 20/20. Not yet done: a live scoring run,
 a native-speaker check of the Tagalog drafts, and an agent loop / borrower chat (road map Part 7; kept out of
 scope for now, see `aidlc-docs/audit.md`).
 

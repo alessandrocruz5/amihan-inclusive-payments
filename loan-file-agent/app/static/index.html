@@ -50,6 +50,19 @@
   #flags li { margin-bottom:8px; } .flagid { color:var(--warn); font-weight:600; }
   [hidden] { display:none !important; }
   @media (max-width:560px) { .hide-sm { display:none; } }
+  #recheckbar { border:1px solid var(--accent); border-radius:8px; padding:8px 12px; margin-top:14px; }
+  .filters { display:flex; gap:12px; flex-wrap:wrap; align-items:center; margin-bottom:8px; }
+  .filters label { display:inline; font-weight:400; margin:0; }
+  #casefilter { width:auto; flex:1 1 180px; }
+  #fieldvisit { margin-top:14px; } #fieldvisit input, #fieldvisit textarea { margin-bottom:8px; }
+  @media print {
+    body { background:#fff; color:#000; }
+    body * { visibility:hidden; }
+    #loancard, #loancard #loanfile, #loancard #loanfile * { visibility:visible; }
+    html, body, #loancard { background:#fff !important; }
+    #loancard { position:absolute; left:0; top:0; width:100%; border:none; padding:0; margin:0; }
+    #loanfile { border:none; background:#fff; color:#000; font-size:11pt; }
+  }
 </style>
 </head>
 <body>
@@ -66,6 +79,14 @@
       <input id="files" type="file" multiple accept="image/*,application/pdf" hidden>
       <ol id="names"></ol>
     </div>
+    <details id="fieldvisit"><summary>Field visit (optional)</summary>
+      <label for="fieldfarm" style="margin-top:8px">Farm size seen by the officer (hectares)</label>
+      <input id="fieldfarm" type="text" inputmode="decimal" maxlength="10" autocomplete="off" placeholder="e.g. 1.8">
+      <label for="fieldnote">Field note (kept in the case record, not in the loan file)</label>
+      <textarea id="fieldnote" rows="2" maxlength="1000"></textarea>
+    </details>
+    <div id="recheckbar" hidden><span id="rechecktext"></span>
+      <button id="recheckcancel" type="button" class="alt" style="margin-left:8px;padding:4px 10px">Cancel re-check</button></div>
     <div class="row">
       <button id="go">Check file</button>
     </div>
@@ -79,6 +100,12 @@
   <section class="card" id="pastcases">
     <h2>Past cases</h2>
     <p id="nocases" class="note">No cases yet.</p>
+    <p id="costsummary" class="note"></p>
+    <div class="filters" id="filters" hidden>
+      <input id="casefilter" type="text" placeholder="Filter by applicant" aria-label="Filter by applicant" autocomplete="off">
+      <label><input id="fgaps" type="checkbox"> has gaps</label>
+      <label><input id="fflags" type="checkbox"> has flags</label>
+    </div>
     <div class="scroll"><table id="casetable" hidden>
       <thead><tr><th>Date</th><th>Applicant</th><th>Gaps</th><th class="hide-sm">Flags</th><th class="hide-sm">Bank</th><th class="hide-sm">Notes</th><th></th></tr></thead>
       <tbody id="cases"></tbody>
@@ -87,6 +114,11 @@
   </section>
 
   <section id="result" hidden>
+    <div class="card" id="changescard" hidden>
+      <h2>Changes since last visit</h2>
+      <p id="changesfrom" class="note"></p>
+      <ul id="changes"></ul>
+    </div>
     <div class="card">
       <p id="opened" class="note" hidden></p>
       <h2 id="summary"></h2>
@@ -103,12 +135,13 @@
       <ul id="flags"></ul>
       <p class="note">Flags compare documents with each other and with the bank record, for the officer to look into. A possible-alteration flag is a hint from the reader, not proof. Flags do not change the checklist. Clause IDs are placeholders.</p>
     </div>
-    <div class="card">
+    <div class="card" id="loancard">
       <h2>Loan file</h2>
       <p class="note">Built by plain code from the documents and the policy. Every line cites its source. It makes no decision; the loan officer decides.</p>
       <pre id="loanfile"></pre>
       <div class="row">
         <button id="copyfile" class="alt">Copy loan file</button>
+        <button id="printfile" type="button" class="alt">Print</button>
         <a id="download" href="#" download>Download .md</a>
       </div>
     </div>
@@ -135,6 +168,7 @@
       <h2>Case record</h2>
       <p>Case <span id="caseid" class="mono"></span></p>
       <p id="totals" class="note"></p>
+      <p id="fieldline" class="note" hidden></p>
       <div class="scroll"><table>
         <thead><tr><th>Time</th><th>Step</th><th>Detail</th></tr></thead>
         <tbody id="timeline"></tbody>
@@ -169,6 +203,15 @@ fetch('/status').then(r => r.json()).then(s => {
     const o = document.createElement('option'); o.value = b.id; o.textContent = b.id + ' · ' + b.applicant;
     o.dataset.applicant = b.applicant; sel.appendChild(o);
   });
+  if ((s.returns || []).length) {
+    const g = document.createElement('optgroup'); g.label = 'Return visits (use with Re-check)';
+    s.returns.forEach(b => {
+      const o = document.createElement('option'); o.value = b.id;
+      o.textContent = b.id + ' · ' + b.applicant + ' (return visit of ' + b.return_of + ')';
+      o.dataset.applicant = b.applicant; g.appendChild(o);
+    });
+    sel.appendChild(g);
+  }
   $('samplerow').hidden = !(s.borrowers || []).length;
 });
 
@@ -193,12 +236,16 @@ async function run(sampleId) {
   const fd = new FormData();
   fd.append('applicant', name);
   if (useSamples) fd.append('use_samples', sampleId); else picked.forEach(f => fd.append('files', f));
+  if ($('fieldfarm').value.trim()) fd.append('field_farm_size_ha', $('fieldfarm').value.trim());
+  if ($('fieldnote').value.trim()) fd.append('field_note', $('fieldnote').value.trim());
+  if (recheckTarget) fd.append('previous_case', recheckTarget.id);
   $('go').disabled = $('sample').disabled = true; $('go').textContent = 'Checking...';
   try {
     const r = await fetch('/check', { method: 'POST', body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || 'Something went wrong.');
-    render(j); loadCases();
+    render(j); setRecheck(null); loadCases();
+    $('fieldfarm').value = ''; $('fieldnote').value = ''; $('fieldvisit').open = false;  // field visit belongs to this case only
   } catch (e) { $('err').textContent = e.message; }
   finally { $('go').disabled = $('sample').disabled = false; $('go').textContent = 'Check file'; }
 }
@@ -212,6 +259,11 @@ function cell(tr, text, cls) {
   const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td;
 }
 function render(j, openedAt) {
+  renderChanges(j.recheck, j.items);
+  $('fieldline').hidden = !j.field_visit;
+  $('fieldline').textContent = j.field_visit ? 'Field visit: ' +
+    [j.field_visit.farm_size_ha != null && ('farm size seen ' + j.field_visit.farm_size_ha + ' ha'),
+     j.field_visit.note && ('note: ' + j.field_visit.note)].filter(Boolean).join(' · ') : '';
   $('opened').hidden = !openedAt;
   $('opened').textContent = openedAt ? 'Opened from case record ' + openedAt.replace('T', ' ').slice(0, 19) + ' (Asia/Manila)' : '';
   const c = j.counts, total = j.items.length;
@@ -263,10 +315,24 @@ function render(j, openedAt) {
   $('result').hidden = false; $('result').scrollIntoView({behavior:'smooth'});
 }
 let messages = {en: '', tl: ''}, caseId = null;
+let allCases = [], recheckTarget = null;
 async function loadCases() {
   const r = await fetch('/cases'); if (!r.ok) return;
-  const list = (await r.json()).cases, tb = $('cases'); tb.replaceChildren();
-  $('nocases').hidden = list.length > 0; $('casetable').hidden = list.length === 0;
+  allCases = (await r.json()).cases;
+  $('nocases').hidden = allCases.length > 0; $('filters').hidden = allCases.length === 0;
+  const withMs = allCases.filter(c => c.totals), costs = withMs.filter(c => c.totals.cost_usd != null);
+  const sum = k => withMs.reduce((a, c) => a + (c.totals[k] || 0), 0);
+  $('costsummary').textContent = allCases.length ? allCases.length + ' cases listed · average reading time ' +
+    (withMs.length ? (sum('ms') / withMs.length).toFixed(1) : '-') + ' ms per case · tokens ' + sum('input_tokens') +
+    ' in + ' + sum('output_tokens') + ' out · cost ' +
+    (costs.length ? 'USD ' + costs.reduce((a, c) => a + c.totals.cost_usd, 0).toFixed(4) + ' (' + costs.length + ' live cases)' : 'n/a (no live cases)') : '';
+  renderCases();
+}
+function renderCases() {
+  const q = $('casefilter').value.trim().toLowerCase(), tb = $('cases'); tb.replaceChildren();
+  const list = allCases.filter(c => (!q || (c.applicant || '').toLowerCase().includes(q)) &&
+    (!$('fgaps').checked || c.counts.problem + c.counts.missing > 0) && (!$('fflags').checked || c.flags.length > 0));
+  $('casetable').hidden = list.length === 0;
   list.forEach(c => {
     const tr = document.createElement('tr');
     cell(tr, (c.created_at || '').replace('T', ' ').slice(0, 16));
@@ -277,9 +343,36 @@ async function loadCases() {
     cell(tr, String(c.notes)).classList.add('hide-sm');
     const td = document.createElement('td'), b = document.createElement('button');
     b.type = 'button'; b.className = 'alt'; b.textContent = 'Open'; b.onclick = () => openCase(c.case_id);
-    td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+    const rb = document.createElement('button');
+    rb.type = 'button'; rb.className = 'alt'; rb.textContent = 'Re-check'; rb.style.marginLeft = '6px';
+    rb.onclick = () => setRecheck(c);
+    td.appendChild(b); td.appendChild(rb); tr.appendChild(td); tb.appendChild(tr);
   });
 }
+['casefilter', 'fgaps', 'fflags'].forEach(id => $(id).addEventListener('input', renderCases));
+function setRecheck(c) {
+  recheckTarget = c ? {id: c.case_id, applicant: c.applicant} : null;
+  $('recheckbar').hidden = !c;
+  if (c) {
+    $('who').value = c.applicant;
+    $('rechecktext').textContent = 'Re-checking against ' + c.applicant + "'s case from " +
+      (c.created_at || '').replace('T', ' ').slice(0, 16) + ". Add the borrower's new documents and check.";
+    $('intake').scrollIntoView({behavior: 'smooth'});
+  }
+}
+$('recheckcancel').onclick = () => setRecheck(null);
+function renderChanges(rc, items) {
+  $('changescard').hidden = !rc; const ul = $('changes'); ul.replaceChildren();
+  if (!rc) return;
+  const label = id => (items.find(i => i.id === id) || {label: id}).label;
+  $('changesfrom').textContent = 'Compared with case ' + rc.previous_case_id.slice(0, 8) + ' from ' +
+    (rc.previous_created_at || '').replace('T', ' ').slice(0, 16) + ' (Asia/Manila).';
+  [['Resolved', rc.resolved.map(label)], ['Still open', rc.still_open.map(label)], ['New gaps', rc.new_gaps.map(label)],
+   ['Flags cleared', rc.flags_cleared], ['New flags', rc.flags_new]].forEach(([k, v]) => {
+    const li = document.createElement('li'); li.textContent = k + ': ' + (v.length ? v.join('; ') : 'none'); ul.appendChild(li);
+  });
+}
+$('printfile').onclick = () => window.print();
 async function openCase(id) {
   $('err').textContent = '';
   try {
@@ -287,7 +380,7 @@ async function openCase(id) {
     if (!r.ok) throw new Error(rec.detail || 'Could not open the case.');
     render({applicant: rec.applicant, mode: rec.mode, items: rec.items, unrecognised: rec.unrecognised, extra: rec.extra,
             flags: rec.flags, counts: rec.counts, documents: rec.documents, lookup: rec.lookup, messages: rec.messages,
-            loan_file: {markdown: rec.loan_file_markdown},
+            loan_file: {markdown: rec.loan_file_markdown}, recheck: rec.recheck, field_visit: rec.field_visit,
             case: {case_id: rec.case_id, totals: rec.totals, timeline: rec.timeline}}, rec.created_at);
   } catch (e) { $('err').textContent = e.message; }
 }

@@ -63,7 +63,21 @@ def summary(rec: dict) -> dict:
             "mode": rec.get("mode"), "counts": rec.get("counts") or counts_of(rec.get("items", [])),
             "flags": [f["id"] for f in rec.get("flags", [])],
             "lookup_status": (rec.get("lookup") or {}).get("status"),
-            "notes": sum(1 for e in rec.get("timeline", []) if e.get("step") == "officer_note")}
+            "notes": sum(1 for e in rec.get("timeline", []) if e.get("step") == "officer_note"),
+            "totals": rec.get("totals")}
+
+
+def compare(prev: dict, items, flags) -> dict:
+    """What a return visit changed against an earlier case (PLAN.md §5.5). Item ids and flag ids only."""
+    before = {i["id"]: i["status"] for i in prev.get("items", [])}
+    now = {i["id"]: i["status"] for i in items}
+    was_open = {k for k, v in before.items() if v != "present"}
+    fb, fn = {f["id"] for f in prev.get("flags", [])}, {f["id"] for f in flags}
+    return {"previous_case_id": prev["case_id"], "previous_created_at": prev.get("created_at"),
+            "resolved": [k for k, v in now.items() if k in was_open and v == "present"],
+            "still_open": [k for k, v in now.items() if k in was_open and v != "present"],
+            "new_gaps": [k for k, v in now.items() if before.get(k) == "present" and v != "present"],
+            "flags_cleared": sorted(fb - fn), "flags_new": sorted(fn - fb)}
 
 
 def list_cases(limit: int = 100):

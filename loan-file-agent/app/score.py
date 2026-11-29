@@ -78,13 +78,53 @@ def case_problems(j: dict):
         return [f"case file missing: runs/{j['case']['file']}"]
     rec = json.loads(path.read_text())
     steps = [e["step"] for e in rec["timeline"]]
-    want = ["received"] + ["document_read"] * len(j["documents"]) + ["checklist_evaluated", "cross_checks", "bank_lookup", "loan_file_built"]
+    want = (["received"] + ["document_read"] * len(j["documents"]) + ["checklist_evaluated", "cross_checks", "bank_lookup"]
+            + (["recheck_compared"] if j.get("recheck") else []) + ["loan_file_built"])
     if steps != want:
         out.append(f"case timeline: expected {want}, got {steps}")
     if rec.get("loan_file_markdown") != j["loan_file"]["markdown"]:
         out.append("case file: loan file differs from the response")
     if not j["messages"].get("tl", "").startswith(TL_STARTS):
         out.append("tagalog message missing or wrong header")
+    return out
+
+
+def intent5_checks(client):
+    """PLAN.md §5.5: re-check, field visit, case totals."""
+    out = []
+    a = client.post("/check", data={"applicant": "Teresa Lopez", "use_samples": "B14"}).json()
+    r = client.post("/check", data={"applicant": "Teresa Lopez", "use_samples": "B14-R",
+                                    "previous_case": a["case"]["case_id"]})
+    b = r.json() if r.status_code == 200 else {}
+    rc = b.get("recheck") or {}
+    out.append(("re-check B14 -> B14-R: resolved identity, farmer_registration; nothing still open",
+                rc.get("resolved") == ["identity", "farmer_registration"] and rc.get("still_open") == []
+                and rc.get("new_gaps") == []))
+    out.append(("re-check timeline has recheck_compared in order", r.status_code == 200 and not case_problems(b)))
+    code = client.post("/check", data={"applicant": "Juan M. Dela Cruz", "use_samples": "B01",
+                                       "previous_case": a["case"]["case_id"]}).status_code
+    out.append((f"re-check against another applicant's case -> {code}", code == 400))
+    code = client.post("/check", data={"applicant": "Teresa Lopez", "use_samples": "B14",
+                                       "previous_case": "0" * 32}).status_code
+    out.append((f"re-check against unknown case -> {code}", code == 404))
+    note = "Visited the farm; I recommend nothing, officer decides"
+    j = client.post("/check", data={"applicant": "Juan M. Dela Cruz", "use_samples": "B01",
+                                    "field_farm_size_ha": "3.0", "field_note": note}).json()
+    farm = [f for f in j["flags"] if f["id"] == "XC-FARM"]
+    md = j["loan_file"]["markdown"]
+    out.append(("field visit 3.0 ha on B01 raises XC-FARM citing the field visit",
+                bool(farm) and "officer field visit" in farm[0]["files"]
+                and "[src: officer field visit]" in md))
+    out.append(("field note kept out of the loan file; loan file hard checks pass",
+                note not in md and not loan_file_problems(md) and j["field_visit"]["note"] == note))
+    j = client.post("/check", data={"applicant": "Juan M. Dela Cruz", "use_samples": "B01",
+                                    "field_farm_size_ha": "1.9"}).json()
+    out.append(("field visit 1.9 ha on B01 (within 10%) raises no flag", j["flags"] == []))
+    code = client.post("/check", data={"applicant": "Juan M. Dela Cruz", "use_samples": "B01",
+                                       "field_farm_size_ha": "abc"}).status_code
+    out.append((f"field farm size 'abc' -> {code}", code == 400))
+    rows = client.get("/cases").json()["cases"]
+    out.append(("GET /cases rows carry totals", bool(rows) and all("ms" in (c.get("totals") or {}) for c in rows[:20])))
     return out
 
 
@@ -188,6 +228,7 @@ def main():
         lines.append(f"{bid:<4} {who:<22} {res:<6} {ms:7.1f}  {' | '.join(problems)}")
     n = len(rows)
     ep = endpoint_checks(client, first_case, run_ids, markdowns) if first_case else [("endpoint checks (no case)", False)]
+    ep += intent5_checks(client) if not args.live else []
     lines += ["", "Case endpoints:"] + [f"  {'PASS' if good else 'FAIL'}  {what}" for what, good in ep]
     ep_fail = [w for w, good in ep if not good]
     lines += ["", f"Scored keys: {', '.join(SCORED_KEYS)}; flags: {', '.join(sorted(IMPLEMENTED_FLAGS))}",

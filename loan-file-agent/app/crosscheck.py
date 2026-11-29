@@ -44,9 +44,14 @@ def check_addr(docs, rules):
         return _flag(rules, "XC-ADDR", msg, list(keys))
 
 
-def check_farm(docs, rules):
+FIELD_VISIT = "officer field visit"  # source name for the officer's own farm-size estimate
+
+
+def check_farm(docs, rules, field_visit=None):
     sizes = {n: d["farm_size_ha"] for n, d in docs.items()
              if d["legible"] and d["doc_type"] in FARM_TYPES and d.get("farm_size_ha") and d["farm_size_ha"] > 0}
+    if field_visit and field_visit.get("farm_size_ha"):
+        sizes[FIELD_VISIT] = field_visit["farm_size_ha"]
     if len(sizes) >= 2 and max(sizes.values()) / min(sizes.values()) > FARM_TOLERANCE:
         msg = "farm size differs by more than 10%: " + "; ".join(f"{n}: {v:g} ha" for n, v in sizes.items())
         return _flag(rules, "XC-FARM", msg, list(sizes))
@@ -88,8 +93,8 @@ def check_bank_addr(docs, rules, lookup):
         return flag
 
 
-def run(docs: dict, today: date, rules: dict, lookup=None):
+def run(docs: dict, today: date, rules: dict, lookup=None, field_visit=None):
     """rules: {xc_id: {clause, label}} from policy.yaml cross_checks. Returns a list of flags."""
-    flags = [check_addr(docs, rules), check_farm(docs, rules), check_dates(docs, rules, today),
+    flags = [check_addr(docs, rules), check_farm(docs, rules, field_visit), check_dates(docs, rules, today),
              check_alter(docs, rules), check_bank_addr(docs, rules, lookup)]
     return [f for f in flags if f]

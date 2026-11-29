@@ -37,7 +37,7 @@ from crosscheck import parse_date
 from loanfile import build_loan_file
 from lookup import lookup as bank_lookup
 from messages import gap_text, render_reason
-from names import names_match
+from names import names_equal, names_match
 from pricing import cost_usd
 
 BASE = Path(__file__).parent
@@ -277,22 +277,54 @@ def sample_borrowers():
 
 @app.get("/status")
 def status():
-    return {"mode": mode(), "model": MODEL if mode() == "live" else None, "borrowers": sample_borrowers()}
+    returns = []
+    for exp in sorted(BORROWERS.glob("B[0-9][0-9]-R/expected.json")):
+        e = json.loads(exp.read_text())
+        returns.append({"id": exp.parent.name, "applicant": e["applicant"], "return_of": e.get("return_of")})
+    return {"mode": mode(), "model": MODEL if mode() == "live" else None, "borrowers": sample_borrowers(),
+            "returns": returns}
+
+
+def parse_field_visit(farm: str, note: str):
+    """Optional officer field-visit input (PLAN.md §5.5). None when nothing was entered."""
+    farm, note = farm.strip(), note.strip()
+    if len(note) > 1000:
+        raise HTTPException(400, "Field note: max 1000 characters.")
+    size = None
+    if farm:
+        try:
+            size = float(farm)
+        except ValueError:
+            raise HTTPException(400, "Field-visit farm size must be a number of hectares.")
+        if not 0 < size <= 1000:
+            raise HTTPException(400, "Field-visit farm size must be between 0 and 1000 hectares.")
+    return {"farm_size_ha": size, "note": note or None} if (size or note) else None
 
 
 @app.post("/check")
 async def check(applicant: str = Form(""), use_samples: str = Form(""),
-                files: list[UploadFile] = File(default=[])):
+                files: list[UploadFile] = File(default=[]), previous_case: str = Form(""),
+                field_farm_size_ha: str = Form(""), field_note: str = Form("")):
     applicant = applicant.strip()
     if not applicant or len(applicant) > 120:
         raise HTTPException(400, "Enter the applicant's name (max 120 characters).")
     if mode() == "none":
         return JSONResponse(status_code=503, content={"detail":
             "No reader configured. Set ANTHROPIC_API_KEY for live mode, or start with DEMO_OFFLINE=1 for the synthetic sample set."})
+    field_visit = parse_field_visit(field_farm_size_ha, field_note)
+    prev = None
+    if previous_case:
+        if not caselog.CASE_ID_RE.fullmatch(previous_case):
+            raise HTTPException(400, "Invalid previous case id.")
+        prev = caselog.load(previous_case)
+        if prev is None:
+            raise HTTPException(404, "Previous case not found.")
+        if not names_equal(applicant, prev.get("applicant", "")):
+            raise HTTPException(400, "The previous case is for a different applicant.")
 
     blobs = []  # (file name, bytes, offline sidecar path or None)
     if use_samples:
-        if not re.fullmatch(r"B\d{2}", use_samples) or not (BORROWERS / use_samples).is_dir():
+        if not re.fullmatch(r"B\d{2}(-R)?", use_samples) or not (BORROWERS / use_samples).is_dir():
             raise HTTPException(400, "Unknown sample borrower (expected an id like B01).")
         blobs = [(p.name, p.read_bytes(), p.with_suffix(".json"))
                  for p in sorted((BORROWERS / use_samples).glob("*.png"))]
@@ -310,7 +342,8 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
     model = MODEL if mode() == "live" else None
     case = caselog.start(applicant, mode(), model)
     tl = case["timeline"]
-    tl.append(caselog.event("received", files=[b[0] for b in blobs], count=len(blobs)))
+    tl.append(caselog.event("received", files=[b[0] for b in blobs], count=len(blobs),
+                            field_visit=field_visit is not None, previous_case=previous_case or None))
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda b: read_one(*b), blobs))
@@ -335,7 +368,7 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
     counts = {s: sum(1 for i in items if i["status"] == s) for s in ("present", "problem", "missing")}
     tl.append(caselog.event("checklist_evaluated", **counts, unrecognised=unrecognised, extra=extra))
     lookup = bank_lookup(applicant)  # exact name match against the bank export
-    flags = crosscheck.run(docs, today, CROSS_CHECKS, lookup)
+    flags = crosscheck.run(docs, today, CROSS_CHECKS, lookup, field_visit)
     checks_run = [CROSS_CHECKS[x]["clause"] for x in crosscheck.IMPLEMENTED]
     doc_flags = [f["id"] for f in flags if f["id"] != "XC-BANK-ADDR"]
     tl.append(caselog.event("cross_checks", run=[x for x in crosscheck.IMPLEMENTED if x != "XC-BANK-ADDR"],
@@ -343,8 +376,14 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
     tl.append(caselog.event("bank_lookup", status=lookup["status"],
                             customer_id=lookup.get("customer_id"), candidates=lookup.get("candidates", []),
                             xc_bank_addr="XC-BANK-ADDR" in [f["id"] for f in flags]))
+    recheck = caselog.compare(prev, items, flags) if prev else None
+    if recheck:
+        tl.append(caselog.event("recheck_compared", previous_case=recheck["previous_case_id"],
+                                resolved=recheck["resolved"], still_open=recheck["still_open"],
+                                new_gaps=recheck["new_gaps"]))
     loan_file = build_loan_file(applicant, items, flags, docs, unrecognised, extra, lookup,
-                                {"case_id": case["case_id"], "prepared": today.isoformat(), "checks_run": checks_run})
+                                {"case_id": case["case_id"], "prepared": today.isoformat(), "checks_run": checks_run,
+                                 "field_farm_size_ha": (field_visit or {}).get("farm_size_ha")})
     tl.append(caselog.event("loan_file_built", lines=sum(len(x["lines"]) for x in loan_file["sections"])))
     messages = {lang: gap_text(applicant, items, unrecognised, lang) for lang in ("en", "tl")}
 
@@ -353,7 +392,7 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
         "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
         "documents": docs, "items": items, "flags": flags, "extra": extra, "unrecognised": unrecognised,
         "lookup": lookup, "loan_file_markdown": loan_file["markdown"], "totals": totals,
-        "counts": counts, "messages": messages,
+        "counts": counts, "messages": messages, "field_visit": field_visit, "recheck": recheck,
     })
     case["timeline"] = case.pop("timeline")  # keep the timeline last in the file for easy reading
     caselog.save(case)
@@ -361,6 +400,7 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
     return {"applicant": applicant, "mode": mode(), "items": items, "unrecognised": unrecognised,
             "extra": extra, "flags": flags, "counts": counts, "documents": docs,
             "lookup": lookup, "loan_file": loan_file, "messages": messages, "text": messages["en"],
+            "field_visit": field_visit, "recheck": recheck,
             "case": {"case_id": case["case_id"], "file": case["file"], "totals": totals, "timeline": case["timeline"]}}
 
 
