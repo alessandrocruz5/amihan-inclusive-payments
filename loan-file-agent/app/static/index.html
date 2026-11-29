@@ -76,8 +76,19 @@
     <div id="err" role="alert"></div>
   </section>
 
+  <section class="card" id="pastcases">
+    <h2>Past cases</h2>
+    <p id="nocases" class="note">No cases yet.</p>
+    <div class="scroll"><table id="casetable" hidden>
+      <thead><tr><th>Date</th><th>Applicant</th><th>Gaps</th><th class="hide-sm">Flags</th><th class="hide-sm">Bank</th><th class="hide-sm">Notes</th><th></th></tr></thead>
+      <tbody id="cases"></tbody>
+    </table></div>
+    <p class="note">Newest 100 case records from this server. Opening a case shows what was recorded; it does not re-read the documents.</p>
+  </section>
+
   <section id="result" hidden>
     <div class="card">
+      <p id="opened" class="note" hidden></p>
       <h2 id="summary"></h2>
       <table>
         <thead><tr><th>Requirement</th><th>Status</th><th>Detail</th><th class="hide-sm">Clause</th></tr></thead>
@@ -96,7 +107,10 @@
       <h2>Loan file</h2>
       <p class="note">Built by plain code from the documents and the policy. Every line cites its source. It makes no decision; the loan officer decides.</p>
       <pre id="loanfile"></pre>
-      <button id="copyfile" class="alt">Copy loan file</button>
+      <div class="row">
+        <button id="copyfile" class="alt">Copy loan file</button>
+        <a id="download" href="#" download>Download .md</a>
+      </div>
     </div>
     <div class="card">
       <h2>Message for the borrower</h2>
@@ -184,7 +198,7 @@ async function run(sampleId) {
     const r = await fetch('/check', { method: 'POST', body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || 'Something went wrong.');
-    render(j);
+    render(j); loadCases();
   } catch (e) { $('err').textContent = e.message; }
   finally { $('go').disabled = $('sample').disabled = false; $('go').textContent = 'Check file'; }
 }
@@ -197,7 +211,9 @@ $('sample').onclick = () => {
 function cell(tr, text, cls) {
   const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td;
 }
-function render(j) {
+function render(j, openedAt) {
+  $('opened').hidden = !openedAt;
+  $('opened').textContent = openedAt ? 'Opened from case record ' + openedAt.replace('T', ' ').slice(0, 19) + ' (Asia/Manila)' : '';
   const c = j.counts, total = j.items.length;
   $('summary').textContent = c.present + ' of ' + total + ' requirements met' +
     (c.problem + c.missing ? ' - ' + c.missing + ' missing, ' + c.problem + ' need replacing' : '');
@@ -227,6 +243,7 @@ function render(j) {
   renderBank(j.lookup);
   $('loanfile').textContent = j.loan_file.markdown;
   caseId = j.case.case_id; $('caseid').textContent = caseId;
+  $('download').href = '/cases/' + caseId + '/loan-file.md';
   const t = j.case.totals;
   $('totals').textContent = 'Reading: ' + t.ms + ' ms · ' + t.input_tokens + ' input + ' + t.output_tokens +
     ' output tokens · cost ' + (t.cost_usd == null ? 'n/a' : 'USD ' + t.cost_usd.toFixed(4)) + ' · mode ' + j.mode;
@@ -246,6 +263,35 @@ function render(j) {
   $('result').hidden = false; $('result').scrollIntoView({behavior:'smooth'});
 }
 let messages = {en: '', tl: ''}, caseId = null;
+async function loadCases() {
+  const r = await fetch('/cases'); if (!r.ok) return;
+  const list = (await r.json()).cases, tb = $('cases'); tb.replaceChildren();
+  $('nocases').hidden = list.length > 0; $('casetable').hidden = list.length === 0;
+  list.forEach(c => {
+    const tr = document.createElement('tr');
+    cell(tr, (c.created_at || '').replace('T', ' ').slice(0, 16));
+    cell(tr, c.applicant || '-');
+    cell(tr, String(c.counts.problem + c.counts.missing));
+    cell(tr, c.flags.join(', ') || '-').classList.add('hide-sm');
+    cell(tr, (c.lookup_status || '-').replace('_', ' ')).classList.add('hide-sm');
+    cell(tr, String(c.notes)).classList.add('hide-sm');
+    const td = document.createElement('td'), b = document.createElement('button');
+    b.type = 'button'; b.className = 'alt'; b.textContent = 'Open'; b.onclick = () => openCase(c.case_id);
+    td.appendChild(b); tr.appendChild(td); tb.appendChild(tr);
+  });
+}
+async function openCase(id) {
+  $('err').textContent = '';
+  try {
+    const r = await fetch('/cases/' + id); const rec = await r.json();
+    if (!r.ok) throw new Error(rec.detail || 'Could not open the case.');
+    render({applicant: rec.applicant, mode: rec.mode, items: rec.items, unrecognised: rec.unrecognised, extra: rec.extra,
+            flags: rec.flags, counts: rec.counts, documents: rec.documents, lookup: rec.lookup, messages: rec.messages,
+            loan_file: {markdown: rec.loan_file_markdown},
+            case: {case_id: rec.case_id, totals: rec.totals, timeline: rec.timeline}}, rec.created_at);
+  } catch (e) { $('err').textContent = e.message; }
+}
+loadCases();
 function showLang(lang) {
   $('text').textContent = messages[lang];
   $('lang-en').setAttribute('aria-pressed', lang === 'en'); $('lang-tl').setAttribute('aria-pressed', lang === 'tl');
@@ -255,6 +301,7 @@ $('lang-en').onclick = () => showLang('en');
 $('lang-tl').onclick = () => showLang('tl');
 function renderBank(lk) {
   const tb = $('bankloans'); tb.replaceChildren();
+  if (!lk) { $('bankloanswrap').hidden = true; $('banksummary').textContent = 'No bank lookup in this case record.'; return; }
   $('bankloanswrap').hidden = !(lk.status === 'found' && lk.loans.length);
   if (lk.status === 'not_found') { $('banksummary').textContent = 'No existing customer record found by exact name.'; return; }
   if (lk.status === 'ambiguous') { $('banksummary').textContent = 'More than one possible record (' + lk.candidates.join(', ') + '). Officer to confirm.'; return; }
@@ -284,7 +331,7 @@ $('addnote').onclick = async () => {
     const r = await fetch('/cases/' + caseId + '/note', { method: 'POST', body: fd });
     const j = await r.json();
     if (!r.ok) throw new Error(j.detail || 'Could not add the note.');
-    renderTimeline(j.timeline); $('note').value = '';
+    renderTimeline(j.timeline); $('note').value = ''; loadCases();
   } catch (e) { $('noteerr').textContent = e.message; }
 };
 function copyButton(btn, src, label) {

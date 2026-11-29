@@ -73,3 +73,16 @@ Append-only. Times are Asia/Manila. Newest entries at the bottom.
 ## 2026-11-29 · Polish and demo prep (outside the intents)
 - Ian: "I think we can continue working on this feature branch" → chose "Polish and demo prep"; then "Let's implement the low hanging ones first".
 - Done: branch tracks `origin/feature/loan-file-agent-intent-1`; long file names wrap in table cells on phones; dark mode: button text and links readable; `DEMO.md` (10-minute script for PLAN.md §7, results checked against the samples), linked from README. `score.py` still 20/20 PASS. UI-only changes.
+
+## 2026-11-29 · Intent 4 · Stage 1 (requirements)
+- Ian: "What about features" → listed candidates; "Still aligned with the docs?" → checked against road map, PROBLEM.md, PLAN.md (all five non-§0 features aligned; Intent 4 needs a PLAN.md §5.4 first).
+- Ian: "Implement the low hanging ones" → Intent 4 = case list + loan file download (re-check and field notes are medium; cost table needs the live run).
+- Added PLAN.md §5.4 and a §3 prompt row (Intent 4). Wrote `intent-4/requirements.md` (R1–R6, 2 acceptance checks, no open questions).
+- Gate: waiting for Ian's approval of requirements and the PLAN.md addition.
+- Ian: "Continue" → Intent 4 requirements and PLAN.md §5.4 approved (standing rule).
+
+## 2026-11-29 11:59 · Intent 4 · Stages 2–4
+- Stage 2: `intent-4/code-plan.md`. Stage 3: implemented R1–R6; `intent-4/code-summary.md`.
+- Stage 4: `score.py` → 20/20 PASS, case endpoint checks 13/13 (4 new), exit 0; report `app/reports/score-offline-20261129-1158.md`. Browser test: reopened case identical to the original run, note added, download matches. Wrote `intent-4/build-and-test.md`.
+- Gate: waiting for Ian's approval of build and test.
+- Ian: "Continue" → Intent 4 build and test approved (standing rule). Committed locally.

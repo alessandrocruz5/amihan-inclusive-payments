@@ -50,6 +50,37 @@ def load(case_id: str):
     return None
 
 
+STATUSES = ("present", "problem", "missing")
+
+
+def counts_of(items) -> dict:
+    return {s: sum(1 for i in items if i.get("status") == s) for s in STATUSES}
+
+
+def summary(rec: dict) -> dict:
+    """One row of the officer's case list."""
+    return {"case_id": rec["case_id"], "created_at": rec.get("created_at"), "applicant": rec.get("applicant"),
+            "mode": rec.get("mode"), "counts": rec.get("counts") or counts_of(rec.get("items", [])),
+            "flags": [f["id"] for f in rec.get("flags", [])],
+            "lookup_status": (rec.get("lookup") or {}).get("status"),
+            "notes": sum(1 for e in rec.get("timeline", []) if e.get("step") == "officer_note")}
+
+
+def list_cases(limit: int = 100):
+    """Newest first (file names start with the Manila creation time). Unreadable files are skipped."""
+    out = []
+    for path in sorted(RUNS.glob("*.json"), reverse=True):
+        if len(out) >= limit:
+            break
+        try:
+            rec = json.loads(path.read_text())
+            if CASE_ID_RE.fullmatch(str(rec.get("case_id", ""))):
+                out.append(summary(rec))
+        except (OSError, ValueError, TypeError, KeyError, AttributeError):
+            continue
+    return out
+
+
 def add_note(record: dict, officer: str, note: str) -> dict:
     record["timeline"].append(event("officer_note", officer=officer, note=note))
     save(record)

@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 import yaml
 from fastapi import FastAPI, File, Form, HTTPException, Path as PathParam, UploadFile
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
@@ -353,6 +353,7 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
         "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
         "documents": docs, "items": items, "flags": flags, "extra": extra, "unrecognised": unrecognised,
         "lookup": lookup, "loan_file_markdown": loan_file["markdown"], "totals": totals,
+        "counts": counts, "messages": messages,
     })
     case["timeline"] = case.pop("timeline")  # keep the timeline last in the file for easy reading
     caselog.save(case)
@@ -366,12 +367,33 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
 CaseId = PathParam(pattern=r"^[0-9a-f]{32}$")
 
 
-@app.get("/cases/{case_id}")
-def get_case(case_id: str = CaseId):
+def load_case(case_id: str) -> dict:
+    """The stored record, with counts and messages filled in for records written before they were stored."""
     rec = caselog.load(case_id)
     if rec is None:
         raise HTTPException(404, "Case not found.")
+    rec.setdefault("counts", caselog.counts_of(rec.get("items", [])))
+    if "messages" not in rec:
+        rec["messages"] = {lang: gap_text(rec["applicant"], rec["items"], rec["unrecognised"], lang)
+                           for lang in ("en", "tl")}
     return rec
+
+
+@app.get("/cases")
+def list_cases():
+    return {"cases": caselog.list_cases()}
+
+
+@app.get("/cases/{case_id}")
+def get_case(case_id: str = CaseId):
+    return load_case(case_id)
+
+
+@app.get("/cases/{case_id}/loan-file.md")
+def download_loan_file(case_id: str = CaseId):
+    rec = load_case(case_id)
+    return Response(rec["loan_file_markdown"], media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="loan-file-{case_id[:8]}.md"'})
 
 
 @app.post("/cases/{case_id}/note")

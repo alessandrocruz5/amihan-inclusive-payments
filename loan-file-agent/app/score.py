@@ -88,9 +88,22 @@ def case_problems(j: dict):
     return out
 
 
-def endpoint_checks(client, case_id):
-    """Once per run: officer note is appended; bad case ids are refused (PLAN.md §5.2)."""
+def endpoint_checks(client, case_id, run_ids, markdowns):
+    """Once per run: officer note is appended; bad case ids are refused (PLAN.md §5.2);
+    case list and loan-file download (PLAN.md §5.4)."""
     out = []
+    listed = {c["case_id"] for c in client.get("/cases").json()["cases"]}
+    out.append((f"GET /cases lists all {len(run_ids)} cases from this run", set(run_ids) <= listed))
+    same = []
+    for cid in run_ids:
+        r = client.get(f"/cases/{cid}/loan-file.md")
+        same.append(r.status_code == 200 and r.text == markdowns[cid]
+                    and r.headers.get("content-disposition") == f'attachment; filename="loan-file-{cid[:8]}.md"'
+                    and r.headers.get("content-type", "").startswith("text/markdown"))
+    out.append((f"GET /cases/<id>/loan-file.md matches the loan file ({sum(same)}/{len(same)})", all(same)))
+    for bad in ["ABC", "0" * 32]:
+        code = client.get(f"/cases/{bad}/loan-file.md").status_code
+        out.append((f"GET /cases/{bad}/loan-file.md -> {code}", code in (404, 422)))
     r = client.post(f"/cases/{case_id}/note", data={"officer": "Scorer", "note": "score.py test note"})
     rec = client.get(f"/cases/{case_id}").json()
     ok = r.status_code == 200 and rec["timeline"][-1]["step"] == "officer_note" \
@@ -147,6 +160,7 @@ def main():
     tok_in = tok_out = 0
     cost = 0.0 if args.live else None
     first_case = None
+    run_ids, markdowns = [], {}
     for bid in ids:
         expected = json.loads((appmod.BORROWERS / bid / "expected.json").read_text())
         t0 = time.perf_counter()
@@ -164,6 +178,8 @@ def main():
             tok_out += t["output_tokens"]
             cost = None if cost is None or t["cost_usd"] is None else cost + t["cost_usd"]
             first_case = first_case or j["case"]["case_id"]
+            run_ids.append(j["case"]["case_id"])
+            markdowns[j["case"]["case_id"]] = j["loan_file"]["markdown"]
         passed += not problems
         rows.append((bid, expected["applicant"], "PASS" if not problems else "FAIL", ms, problems))
 
@@ -171,7 +187,7 @@ def main():
     for bid, who, res, ms, problems in rows:
         lines.append(f"{bid:<4} {who:<22} {res:<6} {ms:7.1f}  {' | '.join(problems)}")
     n = len(rows)
-    ep = endpoint_checks(client, first_case) if first_case else [("endpoint checks (no case)", False)]
+    ep = endpoint_checks(client, first_case, run_ids, markdowns) if first_case else [("endpoint checks (no case)", False)]
     lines += ["", "Case endpoints:"] + [f"  {'PASS' if good else 'FAIL'}  {what}" for what, good in ep]
     ep_fail = [w for w, good in ep if not good]
     lines += ["", f"Scored keys: {', '.join(SCORED_KEYS)}; flags: {', '.join(sorted(IMPLEMENTED_FLAGS))}",
