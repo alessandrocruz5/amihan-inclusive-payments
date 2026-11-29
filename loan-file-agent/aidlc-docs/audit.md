@@ -9,3 +9,63 @@ Append-only. Times are Asia/Manila. Newest entries at the bottom.
 - Done: copied `ruri-bot/prototype/` to `loan-file-agent/app/`, created the Python 3.12 venv, verified the original 6-document sample passes offline.
 - Found: name matching gives false mismatches for "Ma." vs "Maria" and for "Jr." suffixes (fixed in Intent 1).
 - Wrote PLAN.md, CLAUDE.md, README.md.
+
+## 2026-11-29 11:10 · Intent 1 · Stage 1 (requirements)
+- Asked (Ian): "Run AI-DLC Intent 1 (dataset, scorer, cross-checks) as described in PLAN.md §3, building exactly what §4 and §5.1 specify. PLAN.md is the source of truth. Stop at each gate."
+- Read PLAN.md, CLAUDE.md, `app/app.py`, `policy.yaml`, `generate_samples.py`, `check_samples.py`, `static/index.html`.
+- Wrote `intent-1/requirements.md` (R1–R13, 5 acceptance checks, 3 gap-filling decisions).
+- Questions to Ian: Q1 commit generated samples (recommended: yes, with GENERATED_ON stamp + scorer warning) or git-ignore them; Q2 add new extraction-table columns in Intent 1 (recommended) or Intent 2.
+- Gate: waiting for Ian's approval of requirements.
+
+## 2026-11-29 · Intent 1 · Gate 1 (requirements)
+- Ian asked: "what table?" Answer: the "What the reader extracted from each file" table in `static/index.html` (File · Type · Legible · Name · Dates).
+- Ian on Q2: "do 1, keep development cycle as quick as possible for the prototype." → new extraction columns are added in Intent 1.
+- Ian on Q1 and the gate: "Approve, commit samples (Recommended)" → samples and bank CSVs committed with the feature; no GENERATED_ON stamp or warning.
+- Approved by Ian: `intent-1/requirements.md`. Moving to Stage 2 (code plan).
+
+## 2026-11-29 11:27 · Intent 1 · Stages 2–4
+- Stage 2: wrote `intent-1/code-plan.md`.
+- Stage 3: implemented R1–R13; wrote `intent-1/code-summary.md`.
+- Stage 4: `generate_samples.py && score.py` → 20/20 PASS, name cases 4/4, exit 0; report `app/reports/score-offline-20261129-1126.md`. Wrote `intent-1/build-and-test.md`.
+- Gate: waiting for Ian's approval of build and test.
+- Ian: "Build and test if possible". Ran the UI in headless Chrome over the DevTools protocol (Claude in Chrome not connected): all 20 borrowers render with the expected summary, flags, unrecognised and extra notes; no JS errors. Fixed: extraction table now scrolls sideways (9 columns were cramped). Updated `build-and-test.md`. Gate: still waiting for Ian's approval.
+
+## 2026-11-29 11:33 · Intent 1 · Gate 2 (build and test) and Intent 2 · Gate 1 (requirements)
+- Ian: "Continue" (twice); asked to confirm, Ian chose "Approve both (Recommended)".
+- Approved by Ian: Intent 1 build and test (not committed; commit when the feature is done).
+- Wrote `intent-2/requirements.md` (R1–R10, 3 acceptance checks, 5 decisions where PLAN.md is silent; no open questions). Approved by Ian. Moving to Stage 2 (code plan).
+
+## 2026-11-29 11:36 · Intent 2 · Stages 2–4
+- Read the `claude-haiku-5-5` price from the `claude-api` skill: USD 0.10 in / 0.50 out per million tokens (table cached 2026-11-03).
+- Stage 2: wrote `intent-2/code-plan.md` (notes a possible live-mode `max_tokens=500` truncation; not changed).
+- Stage 3: implemented R1–R10; wrote `intent-2/code-summary.md`.
+- Stage 4: `score.py` → 20/20 PASS, name cases 4/4, case endpoint checks 9/9, exit 0; report `app/reports/score-offline-20261129-1135.md`. Browser test in headless Chrome: 20/20 borrowers, Tagalog toggle, officer note, no JS errors. Wrote `intent-2/build-and-test.md`.
+- Gate: waiting for Ian's approval of build and test.
+
+## 2026-11-29 11:38 · Intent 2 · Gate 2 (build and test)
+- Ian: "Continue"; asked to confirm, Ian chose "Approve; Continue = approve (Recommended)".
+- Approved by Ian: Intent 2 build and test (not committed).
+- Standing rule (Ian): from now on a bare "Continue" at a pending gate counts as approval.
+- Change request (Ian, "Fix in Intent 3 (Recommended)"): in Intent 3, fix the possible live-read truncation (`read_live` `max_tokens=500` with Haiku 5.5 thinking on by default), checking the right setting in the `claude-api` docs. Outside PLAN.md.
+
+## 2026-11-29 11:39 · Intent 3 · Stage 1 (requirements)
+- Wrote `intent-3/requirements.md` (R1–R8 incl. Ian's change request, 3 acceptance checks, 4 decisions where PLAN.md is silent).
+- Question to Ian: Q1 run the optional live scoring (`score.py --live`, needs ANTHROPIC_API_KEY, < USD 1) at the end of Intent 3? Default skip.
+- Gate: waiting for Ian's approval of requirements.
+- Ian: "Continue" → requirements approved (standing rule). Q1 not answered → default applies: live run skipped. Moving to Stage 2 (code plan).
+
+## 2026-11-29 11:41 · Intent 3 · Stages 2–4
+- Read `claude-api` skill (python README, Haiku 5.5 migration notes): non-streaming `max_tokens` default 16000; Haiku 5.5 thinks by default. Applied to `read_live` (change request).
+- Stage 2: wrote `intent-3/code-plan.md`. Stage 3: implemented R1–R8; wrote `intent-3/code-summary.md`.
+- Fixed during testing: XC-BANK-ADDR message reworded ("address differs from bank record …") so the line can't be misread as a match; token usage kept on cut-off live reads.
+- Stage 4: `score.py` → 20/20 PASS with lookup and all 5 flags, name cases 4/4, case endpoint checks 9/9, exit 0; report `app/reports/score-offline-20261129-1140.md`. Browser test 20/20, no JS errors. Wrote `intent-3/build-and-test.md`.
+- Gate: waiting for Ian's approval of build and test.
+
+## 2026-11-29 11:43 · Intent 3 · Gate 2 (build and test)
+- Ian: "Continue" → build and test approved (standing rule). All three intents done; not committed (commit when Ian asks).
+
+## 2026-11-29 11:50 · After Intent 3 · Question (no code change)
+- Ian: "Although, shouldn't the Agent be MCP?" Answer: not for this prototype. PLAN.md D3/D5/D6/D8 and the no-new-dependency rule; MCP fits later for bank records and officer tools.
+- Ian: "Got it, does that still align with the docs? Check other folders". Read `ruri-bot/PROBLEM.md`, `docs/plans/2026-11-26-mvp-hardening` and the road map PDF (text pulled with macOS PDFKit).
+- Finding: PROBLEM.md and the MVP-hardening plan agree (the MVP plan's D1 says "MCP scope = ops only; the app exposes no MCP server"). The road map's Part 7 asks for more than PLAN.md builds: "A fully working agentic AI" on "Amihan agentic tools", an agent loop with borrower chat (Day 4), and a recorded officer decision (Day 5). PLAN.md D5/D6/D8 left these out on purpose. The road map does not mention MCP. Waiting on Ian's decision.
+- Ian: "Keep this for now, it can always be refactored. Continue" → current scope kept (PLAN.md §0 unchanged); an agent loop / MCP can be added later as a refactor. Feature complete; committing locally (not pushed).

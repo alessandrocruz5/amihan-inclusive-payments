@@ -1,0 +1,15 @@
+{
+  "applicant": "Ramon Aquino",
+  "status": {
+    "identity": "present",
+    "farm_tenure": "present",
+    "farmer_registration": "present",
+    "barangay_clearance": "present",
+    "income_evidence": "present",
+    "application_form": "missing"
+  },
+  "unrecognised": [],
+  "extra": [],
+  "flags": [],
+  "lookup": "not_found"
+}

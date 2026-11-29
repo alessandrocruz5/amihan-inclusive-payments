@@ -1,0 +1,12 @@
+{
+  "doc_type": "gcash_statement",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Jose Torres",
+  "issue_date": "2026-12-29",
+  "expiry_date": null,
+  "address": null,
+  "farm_size_ha": null,
+  "amount_php": 48500.0,
+  "alteration_signs": []
+}

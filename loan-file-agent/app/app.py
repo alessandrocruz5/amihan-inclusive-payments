@@ -5,30 +5,48 @@ policy.yaml, then decides what is missing or wrong. The model never decides what
 
 Modes (shown in the UI):
   live     ANTHROPIC_API_KEY is set: documents go to the Claude API.
-  offline  DEMO_OFFLINE=1: reads answers from samples/*.json sidecars. Synthetic samples only.
+  offline  DEMO_OFFLINE=1: reads answers from the JSON sidecars of samples/borrowers/Bnn/. Synthetic only.
   none     neither is set: /check returns 503 with instructions.
 
-Prototype only. No auth, no storage, synthetic data only.
+Every check is written to runs/ as a case record with a timeline (caselog.py). The loan
+file and borrower messages are built by plain code (loanfile.py, messages.py), never by the model.
+
+Prototype only. No auth, no database, synthetic data only.
 """
 import base64
+import hashlib
 import io
 import json
 import os
 import re
-import unicodedata
+import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import yaml
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Path as PathParam, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
 
+import caselog
+import crosscheck
+from crosscheck import parse_date
+from loanfile import build_loan_file
+from lookup import lookup as bank_lookup
+from messages import gap_text, render_reason
+from names import names_match
+from pricing import cost_usd
+
 BASE = Path(__file__).parent
-SAMPLES = BASE / "samples"
-POLICY = yaml.safe_load((BASE / "policy.yaml").read_text())["items"]
+BORROWERS = BASE / "samples" / "borrowers"
+_POLICY_BYTES = (BASE / "policy.yaml").read_bytes()
+_POLICY_FILE = yaml.safe_load(_POLICY_BYTES)
+POLICY = _POLICY_FILE["items"]
+CROSS_CHECKS = {r["id"]: r for r in _POLICY_FILE["cross_checks"]}
+MANILA = ZoneInfo("Asia/Manila")
 MODEL = os.environ.get("CASE_MODEL", "claude-haiku-5-5")
 MAX_FILES = 12
 MAX_BYTES = 10 * 1024 * 1024
@@ -50,9 +68,21 @@ Return ONLY a JSON object with these keys:
   "name_on_document": the person's full name as printed, or null.
   "issue_date": YYYY-MM-DD or null (issue, registration or statement date).
   "expiry_date": YYYY-MM-DD or null (only if an expiry/validity date is printed).
+  "address": the residence or property address as printed, or null.
+  "farm_size_ha": farm area in hectares as a number, if printed, or null.
+  "amount_php": the document's main peso amount as a number: cash-in total (e-wallet
+     statement), receipt total (buyer receipt), requested loan amount (loan application);
+     otherwise null.
+  "alteration_signs": list of short visible signs of editing (e.g. "patch over amount",
+     "mismatched font", "pasted photo"), or [] if none. Report only what is visible.
+     Do not judge authenticity.
 Do not guess values you cannot read: use null."""
 
 app = FastAPI(title="RuriBot: agri loan gap list (prototype)")
+
+
+def today_manila() -> date:
+    return datetime.now(MANILA).date()
 
 
 def mode():
@@ -98,27 +128,53 @@ def parse_json(text: str):
     return json.loads(text[start:end + 1])
 
 
+class ReadError(Exception):
+    """A reply that cannot be used; the message becomes the document's legibility note.
+    usage keeps the tokens the call still consumed, so the case record shows the real cost."""
+    def __init__(self, message, usage):
+        super().__init__(message)
+        self.usage = usage
+
+
 def read_live(name: str, data: bytes, media: str):
     import anthropic  # imported lazily so offline mode needs no key
     client = anthropic.Anthropic()
+    # max_tokens: the claude-api skill's non-streaming default. Haiku 5.5 thinks by default and
+    # thinking counts toward max_tokens, so a small cap could cut the JSON off (change request, Intent 3).
     msg = client.messages.create(
-        model=MODEL, max_tokens=500,
+        model=MODEL, max_tokens=16000,
         messages=[{"role": "user", "content": [to_block(data, media), {"type": "text", "text": PROMPT}]}],
     )
-    return parse_json("".join(b.text for b in msg.content if b.type == "text"))
+    usage = {"input_tokens": msg.usage.input_tokens, "output_tokens": msg.usage.output_tokens}
+    if msg.stop_reason in ("max_tokens", "refusal"):
+        raise ReadError(f"reader stopped early ({msg.stop_reason}); check this document by hand", usage)
+    return parse_json("".join(b.text for b in msg.content if b.type == "text")), usage
 
 
-def read_offline(name: str, data: bytes, media: str):
-    side = SAMPLES / (Path(name).stem + ".json")
-    if side.is_file():
-        return json.loads(side.read_text())
-    return {"doc_type": "other", "legible": False, "legibility_note": "offline demo: no sidecar for this file",
-            "name_on_document": None, "issue_date": None, "expiry_date": None}
+def read_offline(sidecar):
+    if sidecar and Path(sidecar).is_file():
+        return json.loads(Path(sidecar).read_text())
+    return {"doc_type": "other", "legible": False, "legibility_note": "offline demo: no sidecar for this file"}
+
+
+def to_number(v):
+    """'PHP 48,500.00', '₱1,000', '1.8 ha', 1.8 -> float; anything else -> None."""
+    if isinstance(v, bool) or v is None:
+        return None
+    if isinstance(v, (int, float)):
+        return float(v)
+    s = re.sub(r"(?i)php|₱|,|hectares?|ha", "", str(v)).strip()
+    try:
+        return float(s)
+    except ValueError:
+        return None
 
 
 def clean(x):
     """Coerce model output into the shape the rules expect."""
     t = x.get("doc_type")
+    signs = x.get("alteration_signs")
+    signs = [str(a).strip() for a in signs if str(a).strip()][:5] if isinstance(signs, list) else []
     return {
         "doc_type": t if t in DOC_TYPES else "other",
         "legible": bool(x.get("legible")),
@@ -126,70 +182,66 @@ def clean(x):
         "name_on_document": x.get("name_on_document") or None,
         "issue_date": x.get("issue_date") or None,
         "expiry_date": x.get("expiry_date") or None,
+        "address": str(x.get("address") or "").strip() or None,
+        "farm_size_ha": to_number(x.get("farm_size_ha")),
+        "amount_php": to_number(x.get("amount_php")),
+        "alteration_signs": signs,
     }
 
 
-def read_one(name: str, data: bytes):
+def read_one(name: str, data: bytes, sidecar=None):
+    """Returns (doc, meta) with meta = {ms, input_tokens, output_tokens}."""
+    t0 = time.perf_counter()
+    usage = {"input_tokens": 0, "output_tokens": 0}
     media = sniff(data)
     if media is None:
-        return {**clean({}), "legibility_note": "unsupported file type (use PNG, JPEG, WEBP, GIF or PDF)"}
-    try:
-        raw = read_live(name, data, media) if mode() == "live" else read_offline(name, data, media)
-        return clean(raw)
-    except Exception as e:  # one bad file must not sink the whole check
-        return {**clean({}), "legibility_note": f"could not read file ({type(e).__name__})"}
+        doc = {**clean({}), "legibility_note": "unsupported file type (use PNG, JPEG, WEBP, GIF or PDF)"}
+    else:
+        try:
+            if mode() == "live":
+                raw, usage = read_live(name, data, media)
+            else:
+                raw = read_offline(sidecar)
+            doc = clean(raw)
+        except ReadError as e:
+            doc, usage = {**clean({}), "legibility_note": str(e)}, e.usage
+        except Exception as e:  # one bad file must not sink the whole check
+            doc = {**clean({}), "legibility_note": f"could not read file ({type(e).__name__})"}
+    return doc, {"ms": round((time.perf_counter() - t0) * 1000, 1), **usage}
 
 
 # ---------- policy rules (deterministic) ----------
 
-def norm_tokens(name: str):
-    s = unicodedata.normalize("NFKD", name).encode("ascii", "ignore").decode().lower()
-    return [t for t in re.split(r"[^a-z]+", s) if t]
-
-
-def names_match(applicant: str, on_doc):
-    if not on_doc:
-        return False
-    need = [t for t in norm_tokens(applicant) if len(t) > 1]  # ignore middle initials
-    have = set(norm_tokens(on_doc))
-    return bool(need) and all(t in have for t in need)
-
-
-def parse_date(s):
-    try:
-        return date.fromisoformat(s) if s else None
-    except ValueError:
-        return None
-
-
 def problems_for(item, doc, applicant, today):
-    out = []
+    """Structured problems: [{"code": ..., **params}]. English text via messages.render_reason."""
     if not doc["legible"]:
-        out.append("illegible" + (f" ({doc['legibility_note']})" if doc["legibility_note"] else ""))
-        return out
+        return [{"code": "illegible", "note": doc["legibility_note"]}]
+    out = []
     if item.get("name_match"):
         if not doc["name_on_document"]:
-            out.append("name not readable on document")
+            out.append({"code": "name_unreadable"})
         elif not names_match(applicant, doc["name_on_document"]):
-            out.append(f"name on document ({doc['name_on_document']}) does not match applicant")
+            out.append({"code": "name_mismatch", "name": doc["name_on_document"]})
     if item.get("expiry"):
         exp = parse_date(doc["expiry_date"])
         if exp and exp < today:
-            out.append(f"expired on {exp.isoformat()}")
+            out.append({"code": "expired", "date": exp.isoformat()})
     if item.get("max_age_days"):
         issued = parse_date(doc["issue_date"])
         if not issued:
-            out.append("issue date not readable")
+            out.append({"code": "issue_unreadable"})
         elif issued < today - timedelta(days=item["max_age_days"]):
-            out.append(f"issued {issued.isoformat()}, older than {item['max_age_days']} days")
+            out.append({"code": "too_old", "date": issued.isoformat(), "days": item["max_age_days"]})
     return out
 
 
 def evaluate(applicant: str, docs: dict, today: date):
+    """Returns items, unrecognised (type on no checklist item), extra (accepted type, not chosen)."""
     items, used = [], set()
     for it in POLICY:
         cands = [(n, d) for n, d in docs.items() if d["doc_type"] in it["accepts"]]
-        row = {"id": it["id"], "label": it["label"], "clause": it["clause"], "file": None, "reason": ""}
+        row = {"id": it["id"], "label": it["label"], "label_tl": it.get("label_tl"), "clause": it["clause"], "file": None,
+               "reason": "", "problems": []}
         if not cands:
             row["status"] = "missing"
             row["reason"] = "no matching document uploaded"
@@ -198,26 +250,15 @@ def evaluate(applicant: str, docs: dict, today: date):
             ok = [s for s in scored if not s[2]]
             if ok:
                 row["status"], row["file"] = "present", ok[0][0]
-                used.add(ok[0][0])
             else:
-                row["status"], row["file"] = "problem", scored[0][0]
-                row["reason"] = "; ".join(scored[0][2])
-                used.add(scored[0][0])
+                row["status"], row["file"], row["problems"] = "problem", scored[0][0], scored[0][2]
+                row["reason"] = "; ".join(render_reason(p, "en") for p in row["problems"])
+            used.add(row["file"])
         items.append(row)
-    unrecognised = [n for n in docs if n not in used]
-    return items, unrecognised
-
-
-def gap_text(applicant: str, items, unrecognised):
-    gaps = [i for i in items if i["status"] != "present"]
-    if not gaps:
-        return f"Loan file for {applicant}: no gaps found against the checklist."
-    lines = [f"Loan file for {applicant}: please provide the following in ONE visit:"]
-    for i in gaps:
-        verb = "Missing" if i["status"] == "missing" else "Needs replacing"
-        why = "" if i["status"] == "missing" else f" - {i['reason']} ({i['file']})"
-        lines.append(f"- {verb}: {i['label']}{why} [{i['clause']}]")
-    return "\n".join(lines)
+    accepted = {t for it in POLICY for t in it["accepts"]}
+    unrecognised = [n for n, d in docs.items() if d["doc_type"] not in accepted]
+    extra = [n for n, d in docs.items() if d["doc_type"] in accepted and n not in used]
+    return items, unrecognised, extra
 
 
 # ---------- HTTP ----------
@@ -227,10 +268,16 @@ def index():
     return FileResponse(BASE / "static" / "index.html")
 
 
+def sample_borrowers():
+    out = []
+    for exp in sorted(BORROWERS.glob("B[0-9][0-9]/expected.json")):
+        out.append({"id": exp.parent.name, "applicant": json.loads(exp.read_text())["applicant"]})
+    return out
+
+
 @app.get("/status")
 def status():
-    return {"mode": mode(), "model": MODEL if mode() == "live" else None,
-            "samples": sorted(p.name for p in SAMPLES.glob("*.png"))}
+    return {"mode": mode(), "model": MODEL if mode() == "live" else None, "borrowers": sample_borrowers()}
 
 
 @app.post("/check")
@@ -243,9 +290,12 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
         return JSONResponse(status_code=503, content={"detail":
             "No reader configured. Set ANTHROPIC_API_KEY for live mode, or start with DEMO_OFFLINE=1 for the synthetic sample set."})
 
-    blobs = []
+    blobs = []  # (file name, bytes, offline sidecar path or None)
     if use_samples:
-        blobs = [(p.name, p.read_bytes()) for p in sorted(SAMPLES.glob("*.png"))]
+        if not re.fullmatch(r"B\d{2}", use_samples) or not (BORROWERS / use_samples).is_dir():
+            raise HTTPException(400, "Unknown sample borrower (expected an id like B01).")
+        blobs = [(p.name, p.read_bytes(), p.with_suffix(".json"))
+                 for p in sorted((BORROWERS / use_samples).glob("*.png"))]
     else:
         if len(files) > MAX_FILES:
             raise HTTPException(400, f"At most {MAX_FILES} files per check.")
@@ -253,23 +303,89 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
             data = await f.read()
             if len(data) > MAX_BYTES:
                 raise HTTPException(400, f"{f.filename} is larger than {MAX_BYTES // 1024 // 1024} MB.")
-            blobs.append((Path(f.filename or "file").name, data))
+            blobs.append((Path(f.filename or "file").name, data, None))
     if not blobs:
         raise HTTPException(400, "Add at least one document.")
+
+    model = MODEL if mode() == "live" else None
+    case = caselog.start(applicant, mode(), model)
+    tl = case["timeline"]
+    tl.append(caselog.event("received", files=[b[0] for b in blobs], count=len(blobs)))
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         results = list(pool.map(lambda b: read_one(*b), blobs))
     docs = {}
-    for (name, _), r in zip(blobs, results):
+    totals = {"ms": 0.0, "input_tokens": 0, "output_tokens": 0, "cost_usd": 0.0 if model else None}
+    for (name, _, _), (doc, meta) in zip(blobs, results):
         key, n = name, 2
         while key in docs:  # same filename uploaded twice
             key, n = f"{name} ({n})", n + 1
-        docs[key] = r
+        docs[key] = doc
+        cost = cost_usd(model, meta["input_tokens"], meta["output_tokens"]) if model else None
+        tl.append(caselog.event("document_read", file=key, ms=meta["ms"], input_tokens=meta["input_tokens"],
+                                output_tokens=meta["output_tokens"], cost_usd=cost, mode=mode()))
+        totals["ms"] = round(totals["ms"] + meta["ms"], 1)
+        totals["input_tokens"] += meta["input_tokens"]
+        totals["output_tokens"] += meta["output_tokens"]
+        if totals["cost_usd"] is not None:
+            totals["cost_usd"] = None if cost is None else round(totals["cost_usd"] + cost, 6)
 
-    items, unrecognised = evaluate(applicant, docs, date.today())
+    today = today_manila()
+    items, unrecognised, extra = evaluate(applicant, docs, today)
     counts = {s: sum(1 for i in items if i["status"] == s) for s in ("present", "problem", "missing")}
+    tl.append(caselog.event("checklist_evaluated", **counts, unrecognised=unrecognised, extra=extra))
+    lookup = bank_lookup(applicant)  # exact name match against the bank export
+    flags = crosscheck.run(docs, today, CROSS_CHECKS, lookup)
+    checks_run = [CROSS_CHECKS[x]["clause"] for x in crosscheck.IMPLEMENTED]
+    doc_flags = [f["id"] for f in flags if f["id"] != "XC-BANK-ADDR"]
+    tl.append(caselog.event("cross_checks", run=[x for x in crosscheck.IMPLEMENTED if x != "XC-BANK-ADDR"],
+                            raised=doc_flags))
+    tl.append(caselog.event("bank_lookup", status=lookup["status"],
+                            customer_id=lookup.get("customer_id"), candidates=lookup.get("candidates", []),
+                            xc_bank_addr="XC-BANK-ADDR" in [f["id"] for f in flags]))
+    loan_file = build_loan_file(applicant, items, flags, docs, unrecognised, extra, lookup,
+                                {"case_id": case["case_id"], "prepared": today.isoformat(), "checks_run": checks_run})
+    tl.append(caselog.event("loan_file_built", lines=sum(len(x["lines"]) for x in loan_file["sections"])))
+    messages = {lang: gap_text(applicant, items, unrecognised, lang) for lang in ("en", "tl")}
+
+    case.update({
+        "policy_sha256": hashlib.sha256(_POLICY_BYTES).hexdigest(),
+        "prompt_sha256": hashlib.sha256(PROMPT.encode()).hexdigest(),
+        "documents": docs, "items": items, "flags": flags, "extra": extra, "unrecognised": unrecognised,
+        "lookup": lookup, "loan_file_markdown": loan_file["markdown"], "totals": totals,
+    })
+    case["timeline"] = case.pop("timeline")  # keep the timeline last in the file for easy reading
+    caselog.save(case)
+
     return {"applicant": applicant, "mode": mode(), "items": items, "unrecognised": unrecognised,
-            "counts": counts, "documents": docs, "text": gap_text(applicant, items, unrecognised)}
+            "extra": extra, "flags": flags, "counts": counts, "documents": docs,
+            "lookup": lookup, "loan_file": loan_file, "messages": messages, "text": messages["en"],
+            "case": {"case_id": case["case_id"], "file": case["file"], "totals": totals, "timeline": case["timeline"]}}
+
+
+CaseId = PathParam(pattern=r"^[0-9a-f]{32}$")
+
+
+@app.get("/cases/{case_id}")
+def get_case(case_id: str = CaseId):
+    rec = caselog.load(case_id)
+    if rec is None:
+        raise HTTPException(404, "Case not found.")
+    return rec
+
+
+@app.post("/cases/{case_id}/note")
+def add_case_note(case_id: str = CaseId, officer: str = Form(""), note: str = Form("")):
+    officer, note = officer.strip(), note.strip()
+    if not 1 <= len(officer) <= 60:
+        raise HTTPException(400, "Enter the officer's name (max 60 characters).")
+    if not 1 <= len(note) <= 500:
+        raise HTTPException(400, "Enter a note (1 to 500 characters).")
+    rec = caselog.load(case_id)
+    if rec is None:
+        raise HTTPException(404, "Case not found.")
+    rec = caselog.add_note(rec, officer, note)
+    return {"case_id": case_id, "timeline": rec["timeline"]}
 
 
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")

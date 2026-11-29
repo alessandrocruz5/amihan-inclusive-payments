@@ -1,0 +1,12 @@
+{
+  "doc_type": "tax_declaration",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Pedro Santos Reyes",
+  "issue_date": "2024-06-12",
+  "expiry_date": null,
+  "address": "Sitio Ilaya, Brgy. San Isidro, Sample Town",
+  "farm_size_ha": 1.8,
+  "amount_php": null,
+  "alteration_signs": []
+}

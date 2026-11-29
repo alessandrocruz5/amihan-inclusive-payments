@@ -1,0 +1,15 @@
+{
+  "applicant": "Nena Castillo",
+  "status": {
+    "identity": "present",
+    "farm_tenure": "present",
+    "farmer_registration": "present",
+    "barangay_clearance": "present",
+    "income_evidence": "missing",
+    "application_form": "present"
+  },
+  "unrecognised": [],
+  "extra": [],
+  "flags": [],
+  "lookup": "not_found"
+}

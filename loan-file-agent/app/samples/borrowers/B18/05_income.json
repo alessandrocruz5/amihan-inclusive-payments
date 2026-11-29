@@ -1,0 +1,12 @@
+{
+  "doc_type": "gcash_statement",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Imelda Ocampo",
+  "issue_date": "2026-10-30",
+  "expiry_date": null,
+  "address": null,
+  "farm_size_ha": null,
+  "amount_php": 48500.0,
+  "alteration_signs": []
+}

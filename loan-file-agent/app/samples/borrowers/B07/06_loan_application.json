@@ -1,0 +1,12 @@
+{
+  "doc_type": "loan_application",
+  "legible": true,
+  "legibility_note": "",
+  "name_on_document": "Rosa Villanueva",
+  "issue_date": "2026-11-26",
+  "expiry_date": null,
+  "address": "Brgy. San Isidro, Sample Town",
+  "farm_size_ha": 1.8,
+  "amount_php": 30000.0,
+  "alteration_signs": []
+}

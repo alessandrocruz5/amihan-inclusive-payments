@@ -1,0 +1,6 @@
+loan_id,customer_id,product,amount_php,released,due,status
+L0101,C0003,Agri production loan,25000,2023-05-01,2023-11-01,paid_on_time
+L0102,C0003,Agri production loan,30000,2024-05-01,2024-11-01,paid_on_time
+L0103,C0003,Agri production loan,30000,2026-06-01,2026-12-01,open
+L0201,C0007,Agri production loan,20000,2024-04-01,2024-10-01,paid_late
+L0301,C0005,Salary loan,15000,2025-02-01,2025-08-01,paid_on_time

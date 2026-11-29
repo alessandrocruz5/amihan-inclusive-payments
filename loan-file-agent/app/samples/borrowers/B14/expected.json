@@ -1,0 +1,17 @@
+{
+  "applicant": "Teresa Lopez",
+  "status": {
+    "identity": "problem",
+    "farm_tenure": "present",
+    "farmer_registration": "missing",
+    "barangay_clearance": "present",
+    "income_evidence": "present",
+    "application_form": "present"
+  },
+  "unrecognised": [
+    "07_unrelated_photo.png"
+  ],
+  "extra": [],
+  "flags": [],
+  "lookup": "not_found"
+}
