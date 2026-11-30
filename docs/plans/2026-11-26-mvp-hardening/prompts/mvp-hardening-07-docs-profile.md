@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-11-26-mvp-hardening]]"
 id: 07
 unit:
-status: todo
+status: done
 model: haiku
 effort: low
 depends_on: [06]
@@ -29,25 +29,45 @@ facts from this prompt; don't invent any.
 - Facts to document:
   - Hosting: Vercel (FastAPI preset), Root Directory `ruri-bot/prototype`, region `sin1`,
     `maxDuration` 120 s. Deploys: every PR gets a preview (offline mode, no Anthropic key). `main` is production.
+    **Production also runs offline** (`DEMO_OFFLINE=1`, no Anthropic key) until cloud processing of borrower
+    data is approved (PROBLEM.md §8 Q5, plan D18).
   - Database: Neon Postgres (`aws-ap-southeast-1`) through the Vercel Marketplace integration
     (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`). Schema in `db/*.sql`. Apply with
     `DATABASE_URL_UNPOOLED=... .venv/bin/python migrate.py`.
   - Data handling: synthetic documents only (the PROBLEM.md §8 Q5 cloud-processing question is still open).
-    Documents are sent to Anthropic's Claude API and processed under its API data terms; this app does not store them. Each check writes one `checks` row (applicant, extractions, gap result, mode,
-    model, `policy_sha`, `prompt_sha`, salted client hash, doc count). Rows are deleted after 30 days. The page
-    requires a "synthetic documents" tick.
+    - Offline mode (production and previews today): files are not sent to any AI model. Only the sample set
+      gives results; other files come back unreadable.
+    - Live mode (local dev with a key; on Vercel only after D18 approval and `LIVE_PROCESSING_APPROVED=1`):
+      documents are sent to Anthropic's Claude API and processed under its API data terms.
+    - In both modes this app does not store the files. Each check writes one `checks` row (applicant,
+      uploaded file names, extractions, gap result, mode, model, `policy_sha`, `prompt_sha`, salted client hash, doc count).
+    - Retention: a daily Vercel Cron (`/cron/purge`, 18:00 UTC) deletes rows older than 30 days, and each check
+      also purges. Rows are normally deleted **within 32 days**. If a run fails, rows stay until a later run
+      succeeds. Nothing alerts on a failed run (plan D24). Say exactly that. Don't write "at most 32 days" or
+      "deleted after 30 days" as a guarantee. Operator note: the cron isn't retried; if a run has failed, trigger it
+      from the dashboard (Settings → Cron Jobs → Run).
+    - The page requires a "synthetic documents" tick. It's an acknowledgement, not enforcement. Say so plainly.
+      The real control is that production runs offline.
   - GitHub: the repo is private. If the GitHub plan can't enforce required checks, CI is advisory (say so plainly).
-  - Cost controls: live mode only, `DAILY_DOC_CAP` (default 300 docs per rolling 24 h) and
-    `IP_HOURLY_DOC_CAP` (default 36 docs per rolling hour per client) → HTTP 429. On Vercel, live mode
-    without DB or `IP_HASH_SALT` → 503 (fail closed). Backstop: an Anthropic Console workspace spend limit.
+  - Enabling live mode (plan D18): only after Q5 is approved and the approval is recorded in the plan Log.
+    Then set `ANTHROPIC_API_KEY` and `LIVE_PROCESSING_APPROVED=1` (Production only), unset `DEMO_OFFLINE`, set the
+    Anthropic spend limit, and update this README's data-handling text. On Vercel, live mode without
+    `LIVE_PROCESSING_APPROVED=1` returns 503.
+  - Cost and abuse controls: `DAILY_DOC_CAP` (default 300 docs per rolling 24 h, live mode only) and
+    `IP_HOURLY_DOC_CAP` (default 36 docs per rolling hour per client; live mode, and every mode on Vercel so the
+    offline production URL can't flood the audit log) → HTTP 429. On Vercel, live mode
+    without DB or `IP_HASH_SALT` → 503 (fail closed). A Vercel Firewall rate-limit rule on `POST /check` (10
+    requests per 60 s per IP → 429) holds in every mode, including when Neon or the salt is unavailable and
+    offline mode runs without caps (plan D23). Offline mode makes no model calls. Backstop for live mode: an
+    Anthropic Console workspace spend limit.
   - Limits: 12 files and 4 MB total per check. The page shrinks photos to 1568 px before upload.
   - Env vars: point to `.env.example` (don't duplicate values).
   - Tests: `.venv/bin/python -m pytest -q`. DB tests need `TEST_DATABASE_URL` (a throwaway Postgres, never prod).
     CI: `.github/workflows/ci.yml` on every PR and on `main`.
   - Ops through MCPs: the Vercel MCP (project, env vars, deployments, logs, rollback), the Neon MCP (branches, SQL)
     and the GitHub MCP or `gh` (PRs, branch protection).
-  - Rollback: Vercel instant rollback. To stop spend, remove `ANTHROPIC_API_KEY` from Production, set
-    `DEMO_OFFLINE=1`, and redeploy.
+  - Rollback: Vercel instant rollback. To stop spend (once live mode is enabled), remove `ANTHROPIC_API_KEY` and
+    `LIVE_PROCESSING_APPROVED` from Production, set `DEMO_OFFLINE=1`, and redeploy.
 
 ### README changes (`ruri-bot/prototype/README.md`)
 - Retitle the intro line to mention it's deployed as an MVP. Keep the "Synthetic data only" paragraph and extend
@@ -79,7 +99,12 @@ Run from `ruri-bot/prototype`:
 
 ## Review constraints
 - The model only reads documents; `policy.yaml` + plain code decide what is required. No approve/decline output.
-- Synthetic data only until cloud processing of borrower data is approved (PROBLEM.md §8 Q5).
+- Synthetic data only until cloud processing of borrower data is approved (PROBLEM.md §8 Q5). Production runs
+  offline; on Vercel, live mode needs `LIVE_PROCESSING_APPROVED=1`. Never weaken that gate or treat `synthetic_ack` as enforcement.
+- Audit rows older than 30 days are deleted by the daily `/cron/purge` plus the purge on each check (normally
+  within 32 days). Keep both. Never state 32 days as a guarantee: a failed run extends retention (plan D24).
+- The Vercel Firewall rate-limit rule on `POST /check` is the only bound when Neon or the salt is unavailable
+  (plan D23). Don't remove it or rename `/check` without updating it.
 - Never store uploaded documents. Never log applicant names, IPs, document content, keys or connection strings.
 - Caps and fail-closed checks on `/check` must run before any model call.
 
@@ -97,6 +122,8 @@ Run from `ruri-bot/prototype`:
 - Env var names: `app.py`, `db.py`, `migrate.py` ↔ `.env.example` ↔ README ↔ Vercel project env ↔ CI.
 - `db/*.sql` columns ↔ SQL strings in `db.py`.
 - Vercel bundle must include `static/`, `samples/`, `policy.yaml` (`vercel.json` `excludeFiles`).
+- `vercel.json` `crons[].path` ↔ the `/cron/purge` route in `app.py` (retention depends on it).
+- Data notice text in `static/index.html` (picked by `/status` `mode`) ↔ README data handling ↔ plan D14/D18.
 ```
 
 ## Do not
@@ -107,6 +134,8 @@ Run from `ruri-bot/prototype`:
 ```bash
 cd /Users/alessandrocruz/Code/talino-fintech-foundry/amihan-inclusive-payments
 grep -c '^## ' CLAUDE.md                                  # 6
-grep -n -e 'DAILY_DOC_CAP' -e 'migrate.py' -e 'Rollback\|rollback' ruri-bot/prototype/README.md
+grep -n -e 'DAILY_DOC_CAP' -e 'migrate.py' -e 'Rollback\|rollback' -e '32 days' -e 'LIVE_PROCESSING_APPROVED' ruri-bot/prototype/README.md
+grep -n -e 'deleted after 30 days' -e 'at most 32' ruri-bot/prototype/README.md CLAUDE.md && echo "FAIL: unconditional retention" || echo "ok"
+grep -n 'within 32 days' ruri-bot/prototype/README.md                                  # ≥1 hit
 cd ruri-bot/prototype && .venv/bin/python -m pytest -q
 ```
