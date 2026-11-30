@@ -1,0 +1,34 @@
+# Hermes config for RuriBot. Keys marked VERIFY were not confirmed in the Hermes docs.
+# Model: run `docker compose run --rm hermes model` and pick OpenCode Zen (provider id: opencode-zen).
+# Zen: main claude-sonnet-5-5, cron/digests claude-haiku-5-5, vision: main.
+
+approvals:
+  mode: manual          # not smart: don't rely on an LLM to judge MCP prompts
+  approvers: []         # REPLACE with field/loan officer Telegram IDs, e.g. ["123456789"]
+  approvers_only: true  # requester is not trusted automatically
+  timeout: 300
+  cron_mode: deny       # cron never sends SMS
+  unattended_mode: deny
+
+# VERIFY: memory off and toolset disabling (summary-only in docs; confirm with `hermes tools`)
+memory:
+  memory_enabled: false
+  user_profile_enabled: false
+agent:
+  disabled_toolsets: [memory, web, terminal, browser, code_execution]
+
+mcp_servers:
+  ruribot-case:
+    url: "http://mcp-server:8080/case/mcp"
+    headers:
+      Authorization: "Bearer ${MCP_TOKEN}"
+    trust: full
+  ruribot-outbound:
+    url: "http://mcp-server:8080/outbound/mcp"
+    headers:
+      Authorization: "Bearer ${MCP_TOKEN}"
+    trust: untrusted    # every call to a tool without readOnlyHint prompts
+
+# command_allowlist must contain NO mcp:ruribot-* entries. Check before every demo.
+command_allowlist: []
+_config_version: 54
