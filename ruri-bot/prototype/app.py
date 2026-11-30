@@ -8,30 +8,38 @@ Modes (shown in the UI):
   offline  DEMO_OFFLINE=1: reads answers from samples/*.json sidecars. Synthetic samples only.
   none     neither is set: /check returns 503 with instructions.
 
-Prototype only. No auth, no storage, synthetic data only.
+Prototype only. No auth, no file storage, synthetic data only.
 """
 import base64
+import hashlib
+import hmac
 import io
 import json
+import logging
 import os
 import re
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 
 import yaml
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from PIL import Image
+from starlette.concurrency import run_in_threadpool
+
+import db
 
 BASE = Path(__file__).parent
 SAMPLES = BASE / "samples"
-POLICY = yaml.safe_load((BASE / "policy.yaml").read_text())["items"]
+POLICY_BYTES = (BASE / "policy.yaml").read_bytes()
+POLICY = yaml.safe_load(POLICY_BYTES)["items"]
 MODEL = os.environ.get("CASE_MODEL", "claude-haiku-5-5")
 MAX_FILES = 12
-MAX_BYTES = 10 * 1024 * 1024
+MAX_TOTAL_BYTES = 4_000_000  # Vercel rejects bodies above 4.5 MB; leave room for multipart overhead
 MAX_SIDE = 1568  # downscale big phone photos: cheaper, faster on weak connections
 
 DOC_TYPES = [
@@ -52,7 +60,49 @@ Return ONLY a JSON object with these keys:
   "expiry_date": YYYY-MM-DD or null (only if an expiry/validity date is printed).
 Do not guess values you cannot read: use null."""
 
-app = FastAPI(title="RuriBot: agri loan gap list (prototype)")
+POLICY_SHA = hashlib.sha256(POLICY_BYTES).hexdigest()[:12]
+PROMPT_SHA = hashlib.sha256(PROMPT.encode()).hexdigest()[:12]
+PH_TZ = timezone(timedelta(hours=8))  # fixed offset, no tzdata needed
+ISO_DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+
+log = logging.getLogger("app")
+log.setLevel(logging.INFO)
+if not logging.getLogger().handlers:  # plain uvicorn / Vercel: emit INFO too (the purge log line)
+    log.addHandler(logging.StreamHandler())
+
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "X-Frame-Options": "DENY",
+    # 'unsafe-inline' is needed: static/index.html has an inline <script> and <style>
+    "Content-Security-Policy": (
+        "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+        "img-src 'self' data: blob:; connect-src 'self'; frame-ancestors 'none'; "
+        "base-uri 'none'; form-action 'self'"
+    ),
+}
+
+app = FastAPI(title="RuriBot: agri loan gap list (prototype)",
+              docs_url=None, redoc_url=None, openapi_url=None)
+
+
+@app.middleware("http")
+async def add_security_headers(request, call_next):
+    response = await call_next(request)
+    response.headers.update(SECURITY_HEADERS)
+    return response
+
+
+@app.exception_handler(Exception)
+async def unexpected_error(request, exc):
+    log.exception("unhandled error on %s", request.url.path)
+    # Starlette's ServerErrorMiddleware sits outside the http middleware, so set the headers here too.
+    return JSONResponse(status_code=500, headers=SECURITY_HEADERS,
+                        content={"detail": "Something went wrong on the server. Try again."})
+
+
+def today_ph(now: datetime | None = None) -> date:
+    return (now or datetime.now(timezone.utc)).astimezone(PH_TZ).date()
 
 
 def mode():
@@ -100,7 +150,7 @@ def parse_json(text: str):
 
 def read_live(name: str, data: bytes, media: str):
     import anthropic  # imported lazily so offline mode needs no key
-    client = anthropic.Anthropic()
+    client = anthropic.Anthropic(timeout=25.0, max_retries=1)
     msg = client.messages.create(
         model=MODEL, max_tokens=500,
         messages=[{"role": "user", "content": [to_block(data, media), {"type": "text", "text": PROMPT}]}],
@@ -116,16 +166,30 @@ def read_offline(name: str, data: bytes, media: str):
             "name_on_document": None, "issue_date": None, "expiry_date": None}
 
 
+def clean_date(v):
+    if isinstance(v, str) and ISO_DATE.match(v):
+        try:
+            date.fromisoformat(v)
+            return v
+        except ValueError:
+            pass
+    return None
+
+
 def clean(x):
-    """Coerce model output into the shape the rules expect."""
+    """Coerce model output strictly into the shape the rules expect."""
+    if not isinstance(x, dict):
+        x = {}
     t = x.get("doc_type")
+    name = x.get("name_on_document")
+    name = name.strip() if isinstance(name, str) else ""
     return {
-        "doc_type": t if t in DOC_TYPES else "other",
-        "legible": bool(x.get("legible")),
-        "legibility_note": str(x.get("legibility_note") or ""),
-        "name_on_document": x.get("name_on_document") or None,
-        "issue_date": x.get("issue_date") or None,
-        "expiry_date": x.get("expiry_date") or None,
+        "doc_type": t if isinstance(t, str) and t in DOC_TYPES else "other",
+        "legible": x.get("legible") is True,
+        "legibility_note": str(x.get("legibility_note") or "")[:200],
+        "name_on_document": name or None,
+        "issue_date": clean_date(x.get("issue_date")),
+        "expiry_date": clean_date(x.get("expiry_date")),
     }
 
 
@@ -137,6 +201,7 @@ def read_one(name: str, data: bytes):
         raw = read_live(name, data, media) if mode() == "live" else read_offline(name, data, media)
         return clean(raw)
     except Exception as e:  # one bad file must not sink the whole check
+        log.warning("read failed: %s", type(e).__name__)
         return {**clean({}), "legibility_note": f"could not read file ({type(e).__name__})"}
 
 
@@ -220,6 +285,48 @@ def gap_text(applicant: str, items, unrecognised):
     return "\n".join(lines)
 
 
+def read_all(blobs) -> list[dict]:
+    with ThreadPoolExecutor(max_workers=6) as pool:
+        return list(pool.map(lambda b: read_one(*b), blobs))
+
+
+# ---------- audit log and caps ----------
+
+NOT_CONFIGURED = "Service not configured. Try again later."
+
+
+def client_ip(request: Request) -> str:
+    ip = (request.headers.get("x-real-ip") or "").strip()
+    if not ip:
+        ip = (request.headers.get("x-forwarded-for") or "").split(",")[0].strip()
+    if not ip and request.client and request.client.host:
+        ip = request.client.host
+    return ip or "unknown"
+
+
+def client_hash(ip: str, salt: str) -> str:
+    return hashlib.sha256(f"{salt}|{ip}".encode()).hexdigest()[:32]
+
+
+def env_int(key: str, default: int) -> int:
+    return int(os.environ.get(key) or default)
+
+
+def close_quietly(conn):
+    if conn is not None:
+        try:
+            conn.close()
+        except Exception:
+            pass
+
+
+async def finish_audit(conn, check_id, status: str, result):
+    try:
+        await run_in_threadpool(partial(db.finish_check, conn, check_id, status=status, result=result))
+    except Exception as e:  # the audit row must not fail the response
+        log.warning("audit skipped: %s", type(e).__name__)
+
+
 # ---------- HTTP ----------
 
 @app.get("/")
@@ -230,18 +337,26 @@ def index():
 @app.get("/status")
 def status():
     return {"mode": mode(), "model": MODEL if mode() == "live" else None,
+            "policy_sha": POLICY_SHA, "prompt_sha": PROMPT_SHA,
             "samples": sorted(p.name for p in SAMPLES.glob("*.png"))}
 
 
 @app.post("/check")
-async def check(applicant: str = Form(""), use_samples: str = Form(""),
-                files: list[UploadFile] = File(default=[])):
+async def check(request: Request, applicant: str = Form(""), use_samples: str = Form(""),
+                synthetic_ack: str = Form(""), files: list[UploadFile] = File(default=[])):
     applicant = applicant.strip()
     if not applicant or len(applicant) > 120:
         raise HTTPException(400, "Enter the applicant's name (max 120 characters).")
     if mode() == "none":
         return JSONResponse(status_code=503, content={"detail":
             "No reader configured. Set ANTHROPIC_API_KEY for live mode, or start with DEMO_OFFLINE=1 for the synthetic sample set."})
+    on_vercel = bool(os.environ.get("VERCEL_ENV"))
+    live = mode() == "live"
+    # D18: the server, not the ack box, decides whether documents may go to the model on Vercel.
+    if on_vercel and live and os.environ.get("LIVE_PROCESSING_APPROVED") != "1":
+        return JSONResponse(status_code=503, content={"detail": "Live document reading is not enabled on this deployment."})
+    if synthetic_ack != "1":  # an acknowledgement from the user, not a data control
+        raise HTTPException(400, "Confirm these are synthetic test documents (tick the box).")
 
     blobs = []
     if use_samples:
@@ -249,27 +364,93 @@ async def check(applicant: str = Form(""), use_samples: str = Form(""),
     else:
         if len(files) > MAX_FILES:
             raise HTTPException(400, f"At most {MAX_FILES} files per check.")
+        total = 0
         for f in files:
             data = await f.read()
-            if len(data) > MAX_BYTES:
-                raise HTTPException(400, f"{f.filename} is larger than {MAX_BYTES // 1024 // 1024} MB.")
+            total += len(data)
+            if total > MAX_TOTAL_BYTES:
+                raise HTTPException(413, "Files total more than 4 MB. Photos are shrunk automatically in the page; split large PDFs into separate checks.")
             blobs.append((Path(f.filename or "file").name, data))
     if not blobs:
         raise HTTPException(400, "Add at least one document.")
+    doc_count = len(blobs)
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        results = list(pool.map(lambda b: read_one(*b), blobs))
-    docs = {}
-    for (name, _), r in zip(blobs, results):
-        key, n = name, 2
-        while key in docs:  # same filename uploaded twice
-            key, n = f"{name} ({n})", n + 1
-        docs[key] = r
+    # D6 / D15 / D19: on Vercel, live fails closed without a DB and salt; offline audits when it can.
+    dsn, salt = db.url(), os.environ.get("IP_HASH_SALT") or ""
+    if on_vercel and live and (not dsn or not salt):
+        return JSONResponse(status_code=503, content={"detail": NOT_CONFIGURED})
+    daily_cap = env_int("DAILY_DOC_CAP", 300) if live else None
+    client_cap = env_int("IP_HOURLY_DOC_CAP", 36) if (live or on_vercel) else None
+    conn = check_id = None
+    if dsn and on_vercel and not salt:
+        log.warning("IP_HASH_SALT unset; audit skipped")
+    elif dsn:
+        try:
+            conn = await run_in_threadpool(db.connect)
+            await run_in_threadpool(db.purge, conn)
+            check_id = await run_in_threadpool(partial(
+                db.reserve_check, conn, mode=mode(), model=MODEL if live else None,
+                policy_sha=POLICY_SHA, prompt_sha=PROMPT_SHA,
+                client_hash=client_hash(client_ip(request), salt), doc_count=doc_count,
+                applicant=applicant, daily_cap=daily_cap, client_cap=client_cap))
+        except db.CapExceeded as e:
+            close_quietly(conn)
+            if e.kind == "client":
+                return JSONResponse(status_code=429, headers={"Retry-After": "3600"}, content={"detail":
+                    "You've reached the hourly limit for this demo. Try again in an hour."})
+            return JSONResponse(status_code=429, content={"detail":
+                "Today's usage limit for this demo has been reached. Try again tomorrow."})
+        except Exception as e:
+            close_quietly(conn)
+            conn = check_id = None
+            if on_vercel and live:
+                return JSONResponse(status_code=503, content={"detail": NOT_CONFIGURED})
+            log.warning("audit skipped: %s", type(e).__name__)
 
-    items, unrecognised = evaluate(applicant, docs, date.today())
-    counts = {s: sum(1 for i in items if i["status"] == s) for s in ("present", "problem", "missing")}
+    try:
+        try:
+            results = await run_in_threadpool(read_all, blobs)
+            docs = {}
+            for (name, _), r in zip(blobs, results):
+                key, n = name, 2
+                while key in docs:  # same filename uploaded twice
+                    key, n = f"{name} ({n})", n + 1
+                docs[key] = r
+
+            items, unrecognised = evaluate(applicant, docs, today_ph())
+            counts = {s: sum(1 for i in items if i["status"] == s) for s in ("present", "problem", "missing")}
+        except Exception:
+            if check_id:
+                await finish_audit(conn, check_id, "failed", None)
+            raise
+        if check_id:
+            await finish_audit(conn, check_id, "done", {"items": items, "unrecognised": unrecognised,
+                                                        "counts": counts, "documents": docs})
+    finally:
+        close_quietly(conn)
     return {"applicant": applicant, "mode": mode(), "items": items, "unrecognised": unrecognised,
-            "counts": counts, "documents": docs, "text": gap_text(applicant, items, unrecognised)}
+            "counts": counts, "documents": docs, "policy_sha": POLICY_SHA, "prompt_sha": PROMPT_SHA,
+            "text": gap_text(applicant, items, unrecognised), "check_id": check_id}
+
+
+@app.get("/cron/purge")
+async def cron_purge(request: Request):
+    """Daily retention job (D3). Vercel Cron sends Authorization: Bearer <CRON_SECRET>."""
+    secret = os.environ.get("CRON_SECRET") or ""
+    if not secret:
+        return JSONResponse(status_code=503, content={"detail": "Purge not configured."})
+    header = request.headers.get("authorization", "")
+    if not hmac.compare_digest(header.encode(), f"Bearer {secret}".encode()):
+        return JSONResponse(status_code=401, content={"detail": "Unauthorized."})
+    if not db.url():
+        return JSONResponse(status_code=503, content={"detail": "Purge not configured."})
+    conn = await run_in_threadpool(db.connect)
+    try:
+        n = await run_in_threadpool(partial(db.purge, conn, days=30))
+    finally:
+        close_quietly(conn)
+    log.info("purge deleted %d rows", n)
+    return {"deleted": n}
 
 
 app.mount("/static", StaticFiles(directory=BASE / "static"), name="static")
