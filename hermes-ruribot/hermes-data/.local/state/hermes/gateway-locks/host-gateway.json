@@ -1,10 +1,10 @@
 {
   "role": "gateway",
   "home": "/opt/data",
-  "pid": 162,
-  "createTime": 1796026665.28,
-  "startTime": 12828,
-  "bootEpoch": "55267763-2beb-46aa-9a65-38f5284e5406:12626",
+  "pid": 241,
+  "createTime": 1796177122.73,
+  "startTime": 473,
+  "bootEpoch": "dd03b35c-6a96-45eb-b410-0dedbfcada92:156",
   "host": "",
   "port": null,
   "protocolVersion": 1,
@@ -12,5 +12,5 @@
   "profiles": [
     "default"
   ],
-  "updatedAt": "2026-11-30T08:17:49.909919+00:00"
+  "updatedAt": "2026-12-02T02:05:28.168031+00:00"
 }
