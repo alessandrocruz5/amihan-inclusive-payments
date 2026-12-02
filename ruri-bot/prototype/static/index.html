@@ -58,6 +58,8 @@
       <input id="files" type="file" multiple accept="image/*,application/pdf" hidden>
       <ol id="names"></ol>
     </div>
+    <p style="margin-top:14px"><label style="font-weight:400"><input id="ack" type="checkbox"> These are synthetic test documents, not real borrower data.</label></p>
+    <p class="note" id="notice">Documents are sent to Anthropic's Claude API to be read. This app does not store them; Anthropic processes them under its API data terms. This app keeps the applicant name, the file names and the extracted results for audit. A daily job deletes them after 30 days, normally within 32; if a run fails, they stay until a later run succeeds. Do not upload real borrower documents.</p>
     <div class="row">
       <button id="go">Check file</button>
       <button id="sample" class="alt" type="button">Use the synthetic sample set</button>
@@ -74,6 +76,7 @@
       </table>
       <p class="note">Clause IDs are placeholders from the sample policy, not a real bank's policy.</p>
       <p id="unrec" class="note"></p>
+      <p id="ref" class="note" hidden></p>
     </div>
     <div class="card">
       <h2>Message for the borrower</h2>
@@ -92,12 +95,29 @@
 const $ = id => document.getElementById(id);
 let picked = [];
 
-fetch('/status').then(r => r.json()).then(s => {
+const NOTICE_OFFLINE = "Demo mode: files are not sent to any AI model. Only the built-in synthetic sample set gives results; other files show as unreadable. This app does not store the files. It keeps the applicant name, the file names and the results for audit. A daily job deletes them after 30 days, normally within 32; if a run fails, they stay until a later run succeeds. Do not enter real borrower names or upload real borrower documents.";
+
+function parseBody(text) { try { return JSON.parse(text); } catch { return null; } }
+function httpMessage(status, j) {
+  if (j && j.detail) return typeof j.detail === 'string' ? j.detail : 'Request failed (HTTP ' + status + ').';
+  if (status === 413) return 'Upload too large for one check (4 MB).';
+  if (status === 429) return 'Usage limit reached. Try again later.';
+  if (status === 504) return 'The check took too long. Try fewer files.';
+  return 'Server error (HTTP ' + status + '). Try again.';
+}
+
+fetch('/status').then(async r => {
+  const s = parseBody(await r.text());
+  if (!r.ok || !s) throw new Error('status');
+  return s;
+}).then(s => {
   const b = $('banner'); b.hidden = false;
   if (s.mode === 'live') { b.textContent = 'Live: documents are read by ' + s.model + '. Use synthetic documents only until data-handling is approved.'; }
-  else if (s.mode === 'offline') { b.className = 'offline'; b.textContent = 'OFFLINE DEMO: answers come from sample sidecar files, not a model. Only the synthetic sample set works.'; }
+  else if (s.mode === 'offline') { b.className = 'offline'; b.textContent = 'OFFLINE DEMO: answers come from sample sidecar files, not a model. Only the synthetic sample set works.'; $('notice').textContent = NOTICE_OFFLINE; }
   else { b.className = 'none'; b.textContent = 'No reader configured. Set ANTHROPIC_API_KEY (live) or start with DEMO_OFFLINE=1 (demo).'; }
-  $('sample').hidden = !s.samples.length;
+  $('sample').hidden = !(s.samples && s.samples.length);
+}).catch(() => {
+  const b = $('banner'); b.hidden = false; b.textContent = 'Status unavailable. Checks may still work.';
 });
 
 function showNames() {
@@ -112,25 +132,58 @@ const drop = $('drop');
 ['dragleave','drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 
+const MAX_TOTAL = 4000000, MAX_SIDE = 1568;
+async function shrink(file) {
+  try {
+    if (!file.type.startsWith('image/') || file.type === 'image/gif') return file;
+    const bmp = await createImageBitmap(file);
+    const side = Math.max(bmp.width, bmp.height);
+    if (side <= MAX_SIDE && file.size <= 600 * 1024) { bmp.close && bmp.close(); return file; }
+    const k = Math.min(1, MAX_SIDE / side);
+    const cv = document.createElement('canvas');
+    cv.width = Math.max(1, Math.round(bmp.width * k)); cv.height = Math.max(1, Math.round(bmp.height * k));
+    cv.getContext('2d').drawImage(bmp, 0, 0, cv.width, cv.height);
+    bmp.close && bmp.close();
+    const blob = await new Promise(res => cv.toBlob(res, 'image/jpeg', 0.85));
+    if (!blob) return file;
+    return new File([blob], file.name.replace(/\.[^.]*$/, '') + '.jpg', { type: 'image/jpeg' });
+  } catch { return file; }
+}
+
 async function run(useSamples) {
   $('err').textContent = '';
+  if (!$('ack').checked) { $('err').textContent = 'Tick the box to confirm these are synthetic test documents.'; return; }
   const name = $('who').value.trim();
   if (!name) { $('err').textContent = "Enter the applicant's name."; return; }
   if (!useSamples && !picked.length) { $('err').textContent = 'Add at least one document.'; return; }
-  const fd = new FormData();
-  fd.append('applicant', name);
-  if (useSamples) fd.append('use_samples', '1'); else picked.forEach(f => fd.append('files', f));
-  $('go').disabled = $('sample').disabled = true; $('go').textContent = 'Checking...';
+  $('go').disabled = $('sample').disabled = true;
   try {
+    const fd = new FormData();
+    fd.append('applicant', name);
+    fd.append('synthetic_ack', '1');
+    if (useSamples) fd.append('use_samples', '1');
+    else {
+      $('go').textContent = 'Preparing photos...';
+      const files = [];
+      for (const f of picked) files.push(await shrink(f));
+      const total = files.reduce((n, f) => n + f.size, 0);
+      if (total > MAX_TOTAL) {
+        $('err').textContent = 'These files total ' + (total / 1e6).toFixed(1) + ' MB after shrinking photos. The limit is 4 MB. Split large PDFs into a separate check.';
+        return;
+      }
+      files.forEach(f => fd.append('files', f));
+    }
+    $('go').textContent = 'Checking...';
     const r = await fetch('/check', { method: 'POST', body: fd });
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.detail || 'Something went wrong.');
+    const j = parseBody(await r.text());
+    if (!r.ok) throw new Error(httpMessage(r.status, j));
+    if (!j) throw new Error('Server error (HTTP ' + r.status + '). Try again.');
     render(j);
-  } catch (e) { $('err').textContent = e.message; }
+  } catch (e) { $('err').textContent = e.message || 'Something went wrong.'; }
   finally { $('go').disabled = $('sample').disabled = false; $('go').textContent = 'Check file'; }
 }
 $('go').onclick = () => run(false);
-$('sample').onclick = () => { $('who').value = 'Juan M. Dela Cruz'; run(true); };
+$('sample').onclick = () => { $('ack').checked = true; $('who').value = 'Juan M. Dela Cruz'; run(true); };
 
 function cell(tr, text, cls) {
   const td = document.createElement('td'); td.textContent = text; if (cls) td.className = cls; tr.appendChild(td); return td;
@@ -151,6 +204,7 @@ function render(j) {
     rows.appendChild(tr);
   });
   $('unrec').textContent = j.unrecognised.length ? 'Not matched to any requirement: ' + j.unrecognised.join(', ') : '';
+  $('ref').hidden = !j.check_id; $('ref').textContent = j.check_id ? 'Reference: ' + j.check_id : '';
   $('text').textContent = j.text;
   const dt = $('docs'); dt.replaceChildren();
   Object.entries(j.documents).forEach(([n, d]) => {

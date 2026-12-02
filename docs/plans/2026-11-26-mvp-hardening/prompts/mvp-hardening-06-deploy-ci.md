@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-11-26-mvp-hardening]]"
 id: 06
 unit:
-status: todo
+status: done
 model: sonnet
 effort: medium
 depends_on: [05]
@@ -37,8 +37,10 @@ Add the Vercel project config for the FastAPI app, a GitHub Actions workflow tha
   `ruri-bot/prototype`. DB tests run when `TEST_DATABASE_URL` is set and skip otherwise. `migrate.py`
   reads `DATABASE_URL_UNPOOLED` or `DATABASE_URL`.
 - Env vars used by the code: `ANTHROPIC_API_KEY`, `CASE_MODEL`, `DEMO_OFFLINE`, `DATABASE_URL`,
-  `DATABASE_URL_UNPOOLED`, `IP_HASH_SALT`, `DAILY_DOC_CAP`, `IP_HOURLY_DOC_CAP`, plus the platform-set
-  `VERCEL_ENV`. Confirm the list with
+  `DATABASE_URL_UNPOOLED`, `IP_HASH_SALT`, `DAILY_DOC_CAP`, `IP_HOURLY_DOC_CAP`, `LIVE_PROCESSING_APPROVED`,
+  `CRON_SECRET`, plus the platform-set `VERCEL_ENV`.
+- Retention (D3): prompt 05 added `GET /cron/purge` (Bearer `CRON_SECRET`). Vercel Cron calls it daily on
+  production deployments only. The plan discloses retention as "normally within 32 days" (D24), which depends on this cron. Confirm the list with
   `grep -hoE "environ(\.get)?[\[(]\"[A-Z_]+\"" app.py db.py migrate.py | sort -u` and include every hit.
 
 ### `ruri-bot/prototype/vercel.json`
@@ -48,10 +50,15 @@ Add the Vercel project config for the FastAPI app, a GitHub Actions workflow tha
   "regions": ["sin1"],
   "functions": {
     "app.py": { "maxDuration": 120, "excludeFiles": "{tests/**,.pytest_cache/**}" }
-  }
+  },
+  "crons": [
+    { "path": "/cron/purge", "schedule": "0 18 * * *" }
+  ]
 }
 ```
-Don't exclude `static/**`, `samples/**`, `policy.yaml` or `db/**`.
+Don't exclude `static/**`, `samples/**`, `policy.yaml` or `db/**`. `0 18 * * *` is 18:00 UTC (02:00 PH). That's
+once a day, which Hobby allows; Hobby may fire it any time within that hour. Vercel's docs call `crons` a legacy
+feature that will migrate to Schedules. It's still supported, so keep `crons` and don't add a Schedules setup.
 
 ### `.github/workflows/ci.yml`
 - `on: pull_request` and `push: branches: [main]`. `permissions: contents: read`. One job `test` on `ubuntu-latest`.
@@ -71,9 +78,12 @@ Don't exclude `static/**`, `samples/**`, `policy.yaml` or `db/**`.
 ### `ruri-bot/prototype/.env.example`
 One line per variable, `NAME=` with **no values**, and a short `#` comment above each. Mark which are set by the
 Neon integration (`DATABASE_URL`, `DATABASE_URL_UNPOOLED`) and by Vercel (`VERCEL_ENV`). Note that
-`ANTHROPIC_API_KEY` is **Production only** and previews use `DEMO_OFFLINE=1`. Show the defaults
-`DAILY_DOC_CAP` 300 and `IP_HOURLY_DOC_CAP` 36 in comments only. `IP_HASH_SALT`: a random 32+ byte string,
-required on Vercel in live mode.
+`ANTHROPIC_API_KEY` and `LIVE_PROCESSING_APPROVED=1` stay **unset everywhere** until cloud processing is
+approved (plan D18). Production and previews run `DEMO_OFFLINE=1`. Once approved, both are Production only.
+Show the defaults `DAILY_DOC_CAP` 300 (live mode only) and `IP_HOURLY_DOC_CAP` 36 (live mode, and every mode on
+Vercel, D19) in comments only. `IP_HASH_SALT`: a random
+32+ byte string, required on Vercel: without it live mode returns 503 and offline mode writes no audit row (D15). `CRON_SECRET`: a random 32+ byte string, Production; the daily
+purge returns 503 without it.
 
 ## Do not
 - Put any secret value anywhere. Don't add a deploy workflow (Vercel's Git integration deploys).
@@ -83,7 +93,7 @@ required on Vercel in live mode.
 ## Done when
 ```bash
 cd /Users/alessandrocruz/Code/talino-fintech-foundry/amihan-inclusive-payments/ruri-bot/prototype
-.venv/bin/python -c "import json;json.load(open('vercel.json'))"
+.venv/bin/python -c "import json;d=json.load(open('vercel.json'));assert d['crons']==[{'path':'/cron/purge','schedule':'0 18 * * *'}]"
 .venv/bin/python -c "import yaml;d=yaml.safe_load(open('../../.github/workflows/ci.yml'));assert 'test' in d['jobs']"
 .venv/bin/python -m pytest -q
 .venv/bin/python -m compileall -q -x '\.venv' .

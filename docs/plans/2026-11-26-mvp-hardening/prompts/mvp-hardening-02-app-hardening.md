@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-11-26-mvp-hardening]]"
 id: 02
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: [01]

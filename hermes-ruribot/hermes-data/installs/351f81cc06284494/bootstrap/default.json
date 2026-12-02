@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "identity": "a428f5344f777ccafe389c79d5b09384abef1437",
+  "bootstrappedAt": "2026-12-02T02:05:24+0000",
+  "results": {
+    "adopt_blessed_checkout": {
+      "ok": true,
+      "skipped": "not-a-checkout"
+    },
+    "migrate_config": {
+      "ok": true,
+      "skipped": "up-to-date"
+    },
+    "state_db_guard": {
+      "ok": true,
+      "skipped": "no-state-db"
+    },
+    "drop_live_plugin_catalog": {
+      "ok": true
+    },
+    "expose_cli": {
+      "ok": true,
+      "skipped": "bundle-owns-launchers"
+    },
+    "install_default_plugins": {
+      "ok": true,
+      "spawned": false,
+      "owed": true
+    }
+  }
+}
