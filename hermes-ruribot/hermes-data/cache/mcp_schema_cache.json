@@ -1,0 +1,196 @@
+{
+  "ruribot-outbound": {
+    "fingerprint": "b14e44a73c56f30d",
+    "tools": [
+      {
+        "name": "queue_borrower_sms",
+        "description": "Queue one templated SMS to the customer-record number",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            },
+            "template": {
+              "type": "string",
+              "enum": [
+                "missing_document_en",
+                "missing_document_tl"
+              ]
+            }
+          },
+          "required": [
+            "case_id",
+            "template"
+          ]
+        },
+        "annotations": {
+          "readOnlyHint": false
+        }
+      }
+    ],
+    "utility_tools": [],
+    "ttl_ms": 0,
+    "written_at": 1796026718.601062,
+    "cache_scope": "private"
+  },
+  "ruribot-case": {
+    "fingerprint": "e0052dfe76ce1049",
+    "tools": [
+      {
+        "name": "get_case",
+        "description": "Case engine lookup",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "list_open_cases",
+        "description": "List open cases",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "get_customer",
+        "description": "Customer record",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "get_loan_history",
+        "description": "Loans and arrears with as-of date",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "get_deposit_summary",
+        "description": "Deposit behavior",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "search_policy",
+        "description": "Policy RAG with citations",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "check_completeness",
+        "description": "Applies the product checklist",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "extract_document",
+        "description": "Extract fields, no save",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": true
+        }
+      },
+      {
+        "name": "attach_document",
+        "description": "Save document draft",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false
+        }
+      },
+      {
+        "name": "draft_loan_packet",
+        "description": "Draft packet",
+        "inputSchema": {
+          "type": "object",
+          "properties": {
+            "case_id": {
+              "type": "string"
+            }
+          }
+        },
+        "annotations": {
+          "readOnlyHint": false
+        }
+      }
+    ],
+    "utility_tools": [],
+    "ttl_ms": 0,
+    "written_at": 1796026718.5961773,
+    "cache_scope": "private"
+  }
+}

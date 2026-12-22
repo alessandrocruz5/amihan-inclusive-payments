@@ -1,0 +1,1567 @@
+{
+"/opt/hermes/tools/annotate_preview_tool.py": [
+1795831858000000000,
+3948,
+true
+],
+"/opt/hermes/tools/ansi_strip.py": [
+1795831858000000000,
+5666,
+false
+],
+"/opt/hermes/tools/approval.py": [
+1795831858000000000,
+82674,
+false
+],
+"/opt/hermes/tools/approval_ansi_c.py": [
+1795831858000000000,
+5672,
+false
+],
+"/opt/hermes/tools/approval_applescript.py": [
+1795831858000000000,
+16619,
+false
+],
+"/opt/hermes/tools/approval_config_set.py": [
+1795831858000000000,
+2372,
+false
+],
+"/opt/hermes/tools/approval_context.py": [
+1795831858000000000,
+20132,
+false
+],
+"/opt/hermes/tools/approval_detection.py": [
+1795831858000000000,
+125551,
+false
+],
+"/opt/hermes/tools/approval_env_split.py": [
+1795831858000000000,
+3883,
+false
+],
+"/opt/hermes/tools/approval_fetch_exec.py": [
+1795831858000000000,
+13266,
+false
+],
+"/opt/hermes/tools/approval_floors.py": [
+1795831858000000000,
+12342,
+false
+],
+"/opt/hermes/tools/approval_gateway_wait.py": [
+1795831858000000000,
+17386,
+false
+],
+"/opt/hermes/tools/approval_git_options.py": [
+1795831859000000000,
+3937,
+false
+],
+"/opt/hermes/tools/approval_grep_spans.py": [
+1795831859000000000,
+4058,
+false
+],
+"/opt/hermes/tools/approval_hermes_store.py": [
+1795831859000000000,
+1902,
+false
+],
+"/opt/hermes/tools/approval_home_fold.py": [
+1795831859000000000,
+10860,
+false
+],
+"/opt/hermes/tools/approval_human_wait.py": [
+1795831859000000000,
+7507,
+false
+],
+"/opt/hermes/tools/approval_notify_lease.py": [
+1795831859000000000,
+4609,
+false
+],
+"/opt/hermes/tools/approval_parser_budget.py": [
+1795831859000000000,
+13045,
+false
+],
+"/opt/hermes/tools/approval_pipe_launchers.py": [
+1795831859000000000,
+1842,
+false
+],
+"/opt/hermes/tools/approval_prompt.py": [
+1795831859000000000,
+20325,
+false
+],
+"/opt/hermes/tools/approval_provenance.py": [
+1795831859000000000,
+2264,
+false
+],
+"/opt/hermes/tools/approval_quoted_newlines.py": [
+1795831859000000000,
+2313,
+false
+],
+"/opt/hermes/tools/approval_shell_tokens.py": [
+1795831859000000000,
+3641,
+false
+],
+"/opt/hermes/tools/approval_smart.py": [
+1795831859000000000,
+12641,
+false
+],
+"/opt/hermes/tools/approval_variation_selectors.py": [
+1795831859000000000,
+1239,
+false
+],
+"/opt/hermes/tools/approval_windows_hardline.py": [
+1795831859000000000,
+6406,
+false
+],
+"/opt/hermes/tools/approval_wmic.py": [
+1795831859000000000,
+3737,
+false
+],
+"/opt/hermes/tools/approval_wrappers.py": [
+1795831859000000000,
+20876,
+false
+],
+"/opt/hermes/tools/approval_yolo.py": [
+1795831859000000000,
+5304,
+false
+],
+"/opt/hermes/tools/arg_coercion.py": [
+1795831859000000000,
+10105,
+false
+],
+"/opt/hermes/tools/arg_validation.py": [
+1795831859000000000,
+7785,
+false
+],
+"/opt/hermes/tools/async_delegation.py": [
+1795831859000000000,
+80629,
+false
+],
+"/opt/hermes/tools/async_delegation_recovery_hints.py": [
+1795831859000000000,
+3059,
+false
+],
+"/opt/hermes/tools/async_delegation_worker.py": [
+1795831859000000000,
+3659,
+false
+],
+"/opt/hermes/tools/audio_container.py": [
+1795831859000000000,
+2682,
+false
+],
+"/opt/hermes/tools/binary_extensions.py": [
+1795831859000000000,
+3952,
+false
+],
+"/opt/hermes/tools/bot_delivery_status.py": [
+1795831859000000000,
+9028,
+false
+],
+"/opt/hermes/tools/bot_failure_reasons.py": [
+1795831859000000000,
+7313,
+false
+],
+"/opt/hermes/tools/bot_live_delivery.py": [
+1795831859000000000,
+19575,
+false
+],
+"/opt/hermes/tools/bot_mode_dm.py": [
+1795831859000000000,
+59464,
+false
+],
+"/opt/hermes/tools/bot_mode_dm_chain.py": [
+1795831859000000000,
+5727,
+false
+],
+"/opt/hermes/tools/bot_mode_dm_coordination.py": [
+1795831859000000000,
+13081,
+false
+],
+"/opt/hermes/tools/bot_mode_dm_outcome.py": [
+1795831859000000000,
+2502,
+false
+],
+"/opt/hermes/tools/bot_mode_probe.py": [
+1795831859000000000,
+24723,
+false
+],
+"/opt/hermes/tools/bot_relay.py": [
+1795831859000000000,
+35624,
+false
+],
+"/opt/hermes/tools/browser_cdp_tool.py": [
+1795831859000000000,
+28207,
+true
+],
+"/opt/hermes/tools/browser_dialog_tool.py": [
+1795831859000000000,
+4221,
+true
+],
+"/opt/hermes/tools/browser_harness_dirs.py": [
+1795831859000000000,
+9746,
+false
+],
+"/opt/hermes/tools/browser_launcher.py": [
+1795831859000000000,
+55928,
+false
+],
+"/opt/hermes/tools/browser_launcher_holders.py": [
+1795831859000000000,
+9306,
+false
+],
+"/opt/hermes/tools/browser_lightpanda.py": [
+1795831859000000000,
+15640,
+false
+],
+"/opt/hermes/tools/browser_real_profile_logins.py": [
+1795831859000000000,
+18554,
+false
+],
+"/opt/hermes/tools/browser_session.py": [
+1795831859000000000,
+21158,
+false
+],
+"/opt/hermes/tools/browser_session_cdp.py": [
+1795831859000000000,
+7684,
+false
+],
+"/opt/hermes/tools/browser_session_cloud.py": [
+1795831859000000000,
+12894,
+false
+],
+"/opt/hermes/tools/browser_session_lifecycle.py": [
+1795831859000000000,
+15912,
+false
+],
+"/opt/hermes/tools/browser_session_real_profile.py": [
+1795831859000000000,
+8256,
+false
+],
+"/opt/hermes/tools/browser_session_sandbox.py": [
+1795831859000000000,
+14179,
+false
+],
+"/opt/hermes/tools/browser_supervisor.py": [
+1795831859000000000,
+35380,
+false
+],
+"/opt/hermes/tools/browser_supervisor_capture.py": [
+1795831859000000000,
+8210,
+false
+],
+"/opt/hermes/tools/browser_supervisor_dialogs.py": [
+1795831859000000000,
+15371,
+false
+],
+"/opt/hermes/tools/browser_supervisor_frames.py": [
+1795831859000000000,
+8650,
+false
+],
+"/opt/hermes/tools/browser_tool.py": [
+1795831859000000000,
+577,
+false
+],
+"/opt/hermes/tools/browser_tool_install.py": [
+1795831859000000000,
+487,
+false
+],
+"/opt/hermes/tools/browser_url_policy.py": [
+1795831859000000000,
+9859,
+false
+],
+"/opt/hermes/tools/browser_use_cli.py": [
+1795831859000000000,
+56427,
+true
+],
+"/opt/hermes/tools/browser_use_shot.py": [
+1795831859000000000,
+8427,
+false
+],
+"/opt/hermes/tools/browser_vault_context.py": [
+1795831859000000000,
+3371,
+false
+],
+"/opt/hermes/tools/browser_vault_preview.py": [
+1795831859000000000,
+4991,
+false
+],
+"/opt/hermes/tools/browser_vault_tool.py": [
+1795831859000000000,
+73126,
+true
+],
+"/opt/hermes/tools/budget_config.py": [
+1795831859000000000,
+5663,
+false
+],
+"/opt/hermes/tools/clarify_batch.py": [
+1795831859000000000,
+1947,
+false
+],
+"/opt/hermes/tools/clarify_gateway.py": [
+1795831859000000000,
+13842,
+false
+],
+"/opt/hermes/tools/clarify_tool.py": [
+1795831859000000000,
+11037,
+true
+],
+"/opt/hermes/tools/close_terminal_tool.py": [
+1795831859000000000,
+2072,
+true
+],
+"/opt/hermes/tools/code_execution_env.py": [
+1795831859000000000,
+16407,
+false
+],
+"/opt/hermes/tools/code_execution_lifecycle.py": [
+1795831859000000000,
+8422,
+false
+],
+"/opt/hermes/tools/code_execution_rpc.py": [
+1795831859000000000,
+12615,
+false
+],
+"/opt/hermes/tools/code_execution_tool.py": [
+1795831859000000000,
+50968,
+true
+],
+"/opt/hermes/tools/code_kernel.py": [
+1795831859000000000,
+51203,
+false
+],
+"/opt/hermes/tools/code_kernel_remote.py": [
+1795831859000000000,
+22738,
+false
+],
+"/opt/hermes/tools/computer_use/tool.py": [
+1795831859000000000,
+61687,
+false
+],
+"/opt/hermes/tools/computer_use_tool.py": [
+1795831859000000000,
+914,
+true
+],
+"/opt/hermes/tools/connectors/tool.py": [
+1795831859000000000,
+8794,
+true
+],
+"/opt/hermes/tools/credential_files.py": [
+1795831859000000000,
+22419,
+false
+],
+"/opt/hermes/tools/cronjob_tools.py": [
+1795831859000000000,
+68980,
+true
+],
+"/opt/hermes/tools/daemon_pool.py": [
+1795831859000000000,
+2781,
+false
+],
+"/opt/hermes/tools/debug_helpers.py": [
+1795831859000000000,
+2187,
+false
+],
+"/opt/hermes/tools/delegate_tool.py": [
+1795831859000000000,
+59673,
+true
+],
+"/opt/hermes/tools/delegate_tool_auto_resume.py": [
+1795831859000000000,
+34979,
+false
+],
+"/opt/hermes/tools/delegate_tool_child_run.py": [
+1795831859000000000,
+74663,
+false
+],
+"/opt/hermes/tools/delegate_tool_config.py": [
+1795831859000000000,
+41975,
+false
+],
+"/opt/hermes/tools/delegate_tool_continue.py": [
+1795831859000000000,
+14795,
+false
+],
+"/opt/hermes/tools/delegate_tool_dispatch.py": [
+1795831859000000000,
+33409,
+false
+],
+"/opt/hermes/tools/delegate_tool_prefix_gate.py": [
+1795831859000000000,
+3800,
+false
+],
+"/opt/hermes/tools/delegate_tool_progress.py": [
+1795831859000000000,
+25564,
+false
+],
+"/opt/hermes/tools/delegate_tool_registry.py": [
+1795831859000000000,
+19193,
+false
+],
+"/opt/hermes/tools/delegate_tool_results.py": [
+1795831859000000000,
+23623,
+false
+],
+"/opt/hermes/tools/delegate_tool_resumable.py": [
+1795831859000000000,
+44000,
+false
+],
+"/opt/hermes/tools/delegate_tool_routes.py": [
+1795831859000000000,
+20348,
+false
+],
+"/opt/hermes/tools/delegate_tool_sessions.py": [
+1795831859000000000,
+4598,
+false
+],
+"/opt/hermes/tools/delegate_tool_tasks.py": [
+1795831859000000000,
+8343,
+false
+],
+"/opt/hermes/tools/delegate_tool_toolsets.py": [
+1795831859000000000,
+5969,
+false
+],
+"/opt/hermes/tools/delegate_tool_tuning.py": [
+1795831859000000000,
+4135,
+false
+],
+"/opt/hermes/tools/delegation_live_log.py": [
+1795831859000000000,
+15231,
+false
+],
+"/opt/hermes/tools/delegation_output_schema.py": [
+1795831859000000000,
+5443,
+false
+],
+"/opt/hermes/tools/delegation_redaction.py": [
+1795831859000000000,
+9017,
+false
+],
+"/opt/hermes/tools/desktop_ui.py": [
+1795831859000000000,
+3583,
+false
+],
+"/opt/hermes/tools/discord_tool.py": [
+1795831859000000000,
+32203,
+true
+],
+"/opt/hermes/tools/drive_preview_tool.py": [
+1795831859000000000,
+7289,
+true
+],
+"/opt/hermes/tools/env_passthrough.py": [
+1795831859000000000,
+9982,
+false
+],
+"/opt/hermes/tools/env_probe.py": [
+1795831859000000000,
+10928,
+false
+],
+"/opt/hermes/tools/escape_drift_autocorrect.py": [
+1795831859000000000,
+7779,
+false
+],
+"/opt/hermes/tools/fal_common.py": [
+1795831859000000000,
+13743,
+false
+],
+"/opt/hermes/tools/feishu_doc_tool.py": [
+1795831859000000000,
+2605,
+true
+],
+"/opt/hermes/tools/feishu_drive_tool.py": [
+1795831859000000000,
+7693,
+true
+],
+"/opt/hermes/tools/feishu_lark.py": [
+1795831859000000000,
+3415,
+false
+],
+"/opt/hermes/tools/file_operations.py": [
+1795831859000000000,
+95664,
+false
+],
+"/opt/hermes/tools/file_operations_common.py": [
+1795831859000000000,
+18636,
+false
+],
+"/opt/hermes/tools/file_operations_lint.py": [
+1795831859000000000,
+20543,
+false
+],
+"/opt/hermes/tools/file_operations_native.py": [
+1795831859000000000,
+4406,
+false
+],
+"/opt/hermes/tools/file_operations_search.py": [
+1795831859000000000,
+79842,
+false
+],
+"/opt/hermes/tools/file_state.py": [
+1795831859000000000,
+10558,
+false
+],
+"/opt/hermes/tools/file_tools.py": [
+1795831859000000000,
+81471,
+true
+],
+"/opt/hermes/tools/file_tools_paths.py": [
+1795831859000000000,
+19981,
+false
+],
+"/opt/hermes/tools/file_tools_read_tracking.py": [
+1795831859000000000,
+23495,
+false
+],
+"/opt/hermes/tools/file_tools_write_guards.py": [
+1795831859000000000,
+34759,
+false
+],
+"/opt/hermes/tools/focus_pane_tool.py": [
+1795831859000000000,
+1632,
+true
+],
+"/opt/hermes/tools/fuzzy_match.py": [
+1795831859000000000,
+40051,
+false
+],
+"/opt/hermes/tools/hook_output_spill.py": [
+1795831859000000000,
+4894,
+false
+],
+"/opt/hermes/tools/hosted_tool_policy.py": [
+1795831859000000000,
+8173,
+false
+],
+"/opt/hermes/tools/human_input_hooks.py": [
+1795831859000000000,
+3106,
+false
+],
+"/opt/hermes/tools/image_generation_catalog.py": [
+1795831859000000000,
+21369,
+false
+],
+"/opt/hermes/tools/image_generation_managed.py": [
+1795831859000000000,
+4420,
+false
+],
+"/opt/hermes/tools/image_generation_tool.py": [
+1795831859000000000,
+52628,
+true
+],
+"/opt/hermes/tools/image_source.py": [
+1795831859000000000,
+19117,
+false
+],
+"/opt/hermes/tools/interpreter_shutdown.py": [
+1795831859000000000,
+1225,
+false
+],
+"/opt/hermes/tools/interrupt.py": [
+1795831859000000000,
+5127,
+false
+],
+"/opt/hermes/tools/kanban_tools.py": [
+1795831859000000000,
+69360,
+true
+],
+"/opt/hermes/tools/kanban_tools_schemas.py": [
+1795831859000000000,
+23807,
+false
+],
+"/opt/hermes/tools/kanban_toolset_context.py": [
+1795831859000000000,
+1013,
+false
+],
+"/opt/hermes/tools/lazy_deps.py": [
+1795831859000000000,
+1053,
+false
+],
+"/opt/hermes/tools/managed_gateway_auth.py": [
+1795831859000000000,
+2840,
+false
+],
+"/opt/hermes/tools/managed_gateway_identity.py": [
+1795831859000000000,
+5078,
+false
+],
+"/opt/hermes/tools/managed_tool_gateway.py": [
+1795831859000000000,
+8441,
+false
+],
+"/opt/hermes/tools/mcp_dashboard_oauth.py": [
+1795831859000000000,
+8964,
+false
+],
+"/opt/hermes/tools/mcp_elicitation_form.py": [
+1795831859000000000,
+14623,
+false
+],
+"/opt/hermes/tools/mcp_liveness.py": [
+1795831859000000000,
+9735,
+false
+],
+"/opt/hermes/tools/mcp_oauth.py": [
+1795831859000000000,
+68063,
+false
+],
+"/opt/hermes/tools/mcp_oauth_device.py": [
+1795831859000000000,
+11983,
+false
+],
+"/opt/hermes/tools/mcp_oauth_manager.py": [
+1795831859000000000,
+27959,
+false
+],
+"/opt/hermes/tools/mcp_oauth_provider.py": [
+1795831859000000000,
+35457,
+false
+],
+"/opt/hermes/tools/mcp_schema_cache.py": [
+1795831859000000000,
+4501,
+false
+],
+"/opt/hermes/tools/mcp_tool_agent.py": [
+1795831859000000000,
+28358,
+false
+],
+"/opt/hermes/tools/mcp_tool_common.py": [
+1795831859000000000,
+8136,
+false
+],
+"/opt/hermes/tools/mcp_tool_config.py": [
+1795831859000000000,
+40362,
+false
+],
+"/opt/hermes/tools/mcp_tool_content.py": [
+1795831859000000000,
+18241,
+false
+],
+"/opt/hermes/tools/mcp_tool_costs.py": [
+1795831859000000000,
+10870,
+false
+],
+"/opt/hermes/tools/mcp_tool_discovery.py": [
+1795831859000000000,
+50923,
+false
+],
+"/opt/hermes/tools/mcp_tool_errors.py": [
+1795831859000000000,
+29580,
+false
+],
+"/opt/hermes/tools/mcp_tool_events.py": [
+1795831859000000000,
+25243,
+false
+],
+"/opt/hermes/tools/mcp_tool_handlers.py": [
+1795831859000000000,
+62788,
+false
+],
+"/opt/hermes/tools/mcp_tool_health.py": [
+1795831859000000000,
+15006,
+false
+],
+"/opt/hermes/tools/mcp_tool_lifecycle.py": [
+1795831859000000000,
+22992,
+false
+],
+"/opt/hermes/tools/mcp_tool_loop.py": [
+1795831859000000000,
+11824,
+false
+],
+"/opt/hermes/tools/mcp_tool_node_abi.py": [
+1795831859000000000,
+4546,
+false
+],
+"/opt/hermes/tools/mcp_tool_registration.py": [
+1795831859000000000,
+37090,
+false
+],
+"/opt/hermes/tools/mcp_tool_sampling.py": [
+1795831859000000000,
+23438,
+false
+],
+"/opt/hermes/tools/mcp_tool_schema.py": [
+1795831859000000000,
+19025,
+false
+],
+"/opt/hermes/tools/mcp_tool_scope.py": [
+1795831859000000000,
+5393,
+false
+],
+"/opt/hermes/tools/mcp_tool_server_run.py": [
+1795831859000000000,
+37194,
+false
+],
+"/opt/hermes/tools/mcp_tool_transport.py": [
+1795831859000000000,
+48307,
+false
+],
+"/opt/hermes/tools/memory_tool.py": [
+1795831859000000000,
+26158,
+true
+],
+"/opt/hermes/tools/memory_tool_store.py": [
+1795831859000000000,
+44825,
+false
+],
+"/opt/hermes/tools/neutts_synth.py": [
+1795831859000000000,
+3225,
+false
+],
+"/opt/hermes/tools/open_preview_tool.py": [
+1795831859000000000,
+3269,
+false
+],
+"/opt/hermes/tools/osv_check.py": [
+1795831859000000000,
+10593,
+false
+],
+"/opt/hermes/tools/patch_parser.py": [
+1795831859000000000,
+27066,
+false
+],
+"/opt/hermes/tools/path_security.py": [
+1795831859000000000,
+1159,
+false
+],
+"/opt/hermes/tools/plugin_guard.py": [
+1795831859000000000,
+1450,
+false
+],
+"/opt/hermes/tools/preview_tool.py": [
+1795831859000000000,
+3048,
+true
+],
+"/opt/hermes/tools/process_registry.py": [
+1795831859000000000,
+148687,
+true
+],
+"/opt/hermes/tools/process_registry_access.py": [
+1795831859000000000,
+2899,
+false
+],
+"/opt/hermes/tools/process_registry_awaiting.py": [
+1795831859000000000,
+5996,
+false
+],
+"/opt/hermes/tools/process_registry_checkpoint.py": [
+1795831859000000000,
+9934,
+false
+],
+"/opt/hermes/tools/process_registry_env_log.py": [
+1795831859000000000,
+5134,
+false
+],
+"/opt/hermes/tools/process_registry_env_scope.py": [
+1795831859000000000,
+2426,
+false
+],
+"/opt/hermes/tools/process_registry_handoff.py": [
+1795831859000000000,
+2896,
+false
+],
+"/opt/hermes/tools/process_registry_notifications.py": [
+1795831859000000000,
+30751,
+false
+],
+"/opt/hermes/tools/process_registry_output_log.py": [
+1795831859000000000,
+5849,
+false
+],
+"/opt/hermes/tools/process_registry_ownership.py": [
+1795831859000000000,
+5950,
+false
+],
+"/opt/hermes/tools/process_registry_results.py": [
+1795831859000000000,
+5295,
+false
+],
+"/opt/hermes/tools/process_registry_stdin.py": [
+1795831859000000000,
+2736,
+false
+],
+"/opt/hermes/tools/process_registry_termination.py": [
+1795831859000000000,
+8784,
+false
+],
+"/opt/hermes/tools/process_registry_wait.py": [
+1795831859000000000,
+1164,
+false
+],
+"/opt/hermes/tools/process_registry_wait_policy.py": [
+1795831859000000000,
+9948,
+false
+],
+"/opt/hermes/tools/process_registry_wsl.py": [
+1795831859000000000,
+1183,
+false
+],
+"/opt/hermes/tools/project_tools.py": [
+1795831859000000000,
+10269,
+true
+],
+"/opt/hermes/tools/pty_query_responder.py": [
+1795831859000000000,
+4709,
+false
+],
+"/opt/hermes/tools/react_to_message_tool.py": [
+1795831859000000000,
+5987,
+true
+],
+"/opt/hermes/tools/read_extract.py": [
+1795831859000000000,
+28668,
+false
+],
+"/opt/hermes/tools/read_preview_tool.py": [
+1795831859000000000,
+1261,
+false
+],
+"/opt/hermes/tools/read_terminal_tool.py": [
+1795831859000000000,
+3036,
+true
+],
+"/opt/hermes/tools/read_window_tool.py": [
+1795831859000000000,
+1735,
+true
+],
+"/opt/hermes/tools/schema_sanitizer.py": [
+1795831859000000000,
+22257,
+false
+],
+"/opt/hermes/tools/self_repo_guard.py": [
+1795831859000000000,
+26152,
+false
+],
+"/opt/hermes/tools/session_search_tool.py": [
+1795831859000000000,
+68456,
+true
+],
+"/opt/hermes/tools/set_theme_tool.py": [
+1795831859000000000,
+4529,
+true
+],
+"/opt/hermes/tools/setup_beat_tool.py": [
+1795831859000000000,
+11051,
+true
+],
+"/opt/hermes/tools/shell_heredoc.py": [
+1795831859000000000,
+16480,
+false
+],
+"/opt/hermes/tools/skill_ledger.py": [
+1795831859000000000,
+28847,
+false
+],
+"/opt/hermes/tools/skill_linter.py": [
+1795831859000000000,
+11719,
+false
+],
+"/opt/hermes/tools/skill_lock.py": [
+1795831859000000000,
+21897,
+false
+],
+"/opt/hermes/tools/skill_manager_batch.py": [
+1795831859000000000,
+17516,
+false
+],
+"/opt/hermes/tools/skill_manager_guards.py": [
+1795831859000000000,
+14167,
+false
+],
+"/opt/hermes/tools/skill_manager_scan.py": [
+1795831859000000000,
+5306,
+false
+],
+"/opt/hermes/tools/skill_manager_tool.py": [
+1795831859000000000,
+49424,
+true
+],
+"/opt/hermes/tools/skill_provenance.py": [
+1795831859000000000,
+1885,
+false
+],
+"/opt/hermes/tools/skill_usage.py": [
+1795831859000000000,
+40005,
+false
+],
+"/opt/hermes/tools/skillevaluator_scan.py": [
+1795831859000000000,
+6845,
+false
+],
+"/opt/hermes/tools/skills_ast_audit.py": [
+1795831859000000000,
+4132,
+false
+],
+"/opt/hermes/tools/skills_guard.py": [
+1795831859000000000,
+75530,
+false
+],
+"/opt/hermes/tools/skills_guard_credentials.py": [
+1795831859000000000,
+6288,
+false
+],
+"/opt/hermes/tools/skills_hub.py": [
+1795831859000000000,
+21985,
+false
+],
+"/opt/hermes/tools/skills_hub_clawhub.py": [
+1795831859000000000,
+28506,
+false
+],
+"/opt/hermes/tools/skills_hub_github.py": [
+1795831859000000000,
+34010,
+false
+],
+"/opt/hermes/tools/skills_hub_install.py": [
+1795831859000000000,
+18228,
+false
+],
+"/opt/hermes/tools/skills_hub_models.py": [
+1795831859000000000,
+15502,
+false
+],
+"/opt/hermes/tools/skills_hub_official.py": [
+1795831859000000000,
+20680,
+false
+],
+"/opt/hermes/tools/skills_hub_search.py": [
+1795831859000000000,
+12786,
+false
+],
+"/opt/hermes/tools/skills_hub_skillssh.py": [
+1795831859000000000,
+18706,
+false
+],
+"/opt/hermes/tools/skills_hub_sources.py": [
+1795831859000000000,
+21056,
+false
+],
+"/opt/hermes/tools/skills_sync.py": [
+1795831859000000000,
+23404,
+false
+],
+"/opt/hermes/tools/skills_sync_bundled_ops.py": [
+1795831859000000000,
+14462,
+false
+],
+"/opt/hermes/tools/skills_sync_optional.py": [
+1795831859000000000,
+11373,
+false
+],
+"/opt/hermes/tools/skills_tool.py": [
+1795831859000000000,
+43697,
+true
+],
+"/opt/hermes/tools/skills_tool_dedup.py": [
+1795831859000000000,
+4485,
+false
+],
+"/opt/hermes/tools/skills_tool_plugin.py": [
+1795831859000000000,
+8561,
+false
+],
+"/opt/hermes/tools/skills_tool_setup.py": [
+1795831859000000000,
+7350,
+false
+],
+"/opt/hermes/tools/slash_confirm.py": [
+1795831859000000000,
+3856,
+false
+],
+"/opt/hermes/tools/spill_safety.py": [
+1795831859000000000,
+4501,
+false
+],
+"/opt/hermes/tools/stt_lease.py": [
+1795831859000000000,
+4763,
+false
+],
+"/opt/hermes/tools/subagent_worktree.py": [
+1795831859000000000,
+13528,
+false
+],
+"/opt/hermes/tools/terminal_hints.py": [
+1795831859000000000,
+9513,
+false
+],
+"/opt/hermes/tools/terminal_scope.py": [
+1795831859000000000,
+15827,
+false
+],
+"/opt/hermes/tools/terminal_tool.py": [
+1795831859000000000,
+94412,
+true
+],
+"/opt/hermes/tools/terminal_tool_backends.py": [
+1795831859000000000,
+23465,
+false
+],
+"/opt/hermes/tools/terminal_tool_background.py": [
+1795831859000000000,
+16543,
+false
+],
+"/opt/hermes/tools/terminal_tool_config.py": [
+1795831859000000000,
+13964,
+false
+],
+"/opt/hermes/tools/terminal_tool_guards.py": [
+1795831859000000000,
+33741,
+false
+],
+"/opt/hermes/tools/terminal_tool_lifecycle.py": [
+1795831859000000000,
+16928,
+false
+],
+"/opt/hermes/tools/terminal_tool_macos_open.py": [
+1795831859000000000,
+8266,
+false
+],
+"/opt/hermes/tools/terminal_tool_result.py": [
+1795831859000000000,
+15780,
+false
+],
+"/opt/hermes/tools/terminal_tool_sudo.py": [
+1795831859000000000,
+25636,
+false
+],
+"/opt/hermes/tools/terminal_tool_sudo_askpass.py": [
+1795831859000000000,
+19110,
+false
+],
+"/opt/hermes/tools/thread_context.py": [
+1795831859000000000,
+5084,
+false
+],
+"/opt/hermes/tools/threat_patterns.py": [
+1795831859000000000,
+18268,
+false
+],
+"/opt/hermes/tools/tip_tool.py": [
+1795831859000000000,
+3235,
+true
+],
+"/opt/hermes/tools/todo_tool.py": [
+1795831859000000000,
+15912,
+true
+],
+"/opt/hermes/tools/tool_backend_helpers.py": [
+1795831859000000000,
+13469,
+false
+],
+"/opt/hermes/tools/tool_labels.py": [
+1795831859000000000,
+6165,
+false
+],
+"/opt/hermes/tools/tool_output_limits.py": [
+1795831859000000000,
+2710,
+false
+],
+"/opt/hermes/tools/tool_output_truncate.py": [
+1795831859000000000,
+1448,
+false
+],
+"/opt/hermes/tools/tool_result_storage.py": [
+1795831859000000000,
+44463,
+false
+],
+"/opt/hermes/tools/tool_search.py": [
+1795831859000000000,
+32670,
+false
+],
+"/opt/hermes/tools/tool_search_catalog.py": [
+1795831859000000000,
+16078,
+false
+],
+"/opt/hermes/tools/tool_search_validation.py": [
+1795831859000000000,
+14151,
+false
+],
+"/opt/hermes/tools/tour_presets.py": [
+1795831859000000000,
+448,
+false
+],
+"/opt/hermes/tools/tour_tool.py": [
+1795831859000000000,
+7596,
+true
+],
+"/opt/hermes/tools/transcription_audio.py": [
+1795831859000000000,
+14442,
+false
+],
+"/opt/hermes/tools/transcription_chunking.py": [
+1795831859000000000,
+8387,
+false
+],
+"/opt/hermes/tools/transcription_cloud.py": [
+1795831859000000000,
+26694,
+false
+],
+"/opt/hermes/tools/transcription_command.py": [
+1795831859000000000,
+15868,
+false
+],
+"/opt/hermes/tools/transcription_common.py": [
+1795831859000000000,
+6048,
+false
+],
+"/opt/hermes/tools/transcription_local.py": [
+1795831859000000000,
+17713,
+false
+],
+"/opt/hermes/tools/transcription_streaming.py": [
+1795831859000000000,
+23151,
+false
+],
+"/opt/hermes/tools/transcription_tools.py": [
+1795831859000000000,
+32125,
+false
+],
+"/opt/hermes/tools/transcription_whisper_cpp.py": [
+1795831859000000000,
+3375,
+false
+],
+"/opt/hermes/tools/tts_command_provider.py": [
+1795831859000000000,
+20635,
+false
+],
+"/opt/hermes/tools/tts_elevenlabs_voices.py": [
+1795831859000000000,
+7741,
+false
+],
+"/opt/hermes/tools/tts_streaming.py": [
+1795831859000000000,
+25486,
+false
+],
+"/opt/hermes/tools/tts_text_normalize.py": [
+1795831859000000000,
+15185,
+false
+],
+"/opt/hermes/tools/tts_tool.py": [
+1795831859000000000,
+36815,
+true
+],
+"/opt/hermes/tools/tts_tool_delivery.py": [
+1795831859000000000,
+19944,
+false
+],
+"/opt/hermes/tools/tts_tool_lifecycle.py": [
+1795831859000000000,
+15337,
+false
+],
+"/opt/hermes/tools/tts_tool_local.py": [
+1795831859000000000,
+9545,
+false
+],
+"/opt/hermes/tools/tts_tool_openai.py": [
+1795831859000000000,
+11033,
+false
+],
+"/opt/hermes/tools/tts_tool_plugins.py": [
+1795831859000000000,
+6661,
+false
+],
+"/opt/hermes/tools/tts_tool_providers.py": [
+1795831859000000000,
+31007,
+false
+],
+"/opt/hermes/tools/tts_tool_speaker.py": [
+1795831859000000000,
+19515,
+false
+],
+"/opt/hermes/tools/url_safety.py": [
+1795831859000000000,
+34225,
+false
+],
+"/opt/hermes/tools/video_generation_tool.py": [
+1795831859000000000,
+17995,
+true
+],
+"/opt/hermes/tools/vision_tools.py": [
+1795831859000000000,
+59935,
+true
+],
+"/opt/hermes/tools/vision_tools_history_budget.py": [
+1795831859000000000,
+8064,
+false
+],
+"/opt/hermes/tools/vision_tools_image_prep.py": [
+1795831859000000000,
+16600,
+false
+],
+"/opt/hermes/tools/voice_client_config.py": [
+1795831859000000000,
+12918,
+false
+],
+"/opt/hermes/tools/voice_live.py": [
+1795831859000000000,
+9332,
+false
+],
+"/opt/hermes/tools/voice_mode.py": [
+1795831859000000000,
+71099,
+false
+],
+"/opt/hermes/tools/voice_mode_transcript.py": [
+1795831859000000000,
+5527,
+false
+],
+"/opt/hermes/tools/wake_word.py": [
+1795831859000000000,
+41651,
+false
+],
+"/opt/hermes/tools/wake_word_engines.py": [
+1795831859000000000,
+12383,
+false
+],
+"/opt/hermes/tools/web_result_cache.py": [
+1795831859000000000,
+14485,
+false
+],
+"/opt/hermes/tools/web_tools.py": [
+1795831859000000000,
+30199,
+true
+],
+"/opt/hermes/tools/web_tools_extract.py": [
+1795831859000000000,
+16202,
+false
+],
+"/opt/hermes/tools/web_tools_rescue.py": [
+1795831859000000000,
+7517,
+false
+],
+"/opt/hermes/tools/web_tools_truncate.py": [
+1795831859000000000,
+10178,
+false
+],
+"/opt/hermes/tools/website_policy.py": [
+1795831859000000000,
+8834,
+false
+],
+"/opt/hermes/tools/working_diff.py": [
+1795831859000000000,
+6228,
+false
+],
+"/opt/hermes/tools/write_approval.py": [
+1795831859000000000,
+19128,
+false
+],
+"/opt/hermes/tools/x_search_tool.py": [
+1795831859000000000,
+14956,
+true
+],
+"/opt/hermes/tools/xai_http.py": [
+1795831859000000000,
+10589,
+false
+],
+"/opt/hermes/tools/xai_video_tools.py": [
+1795831859000000000,
+4505,
+true
+]
+}

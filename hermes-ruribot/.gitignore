@@ -1,0 +1,5 @@
+hermes-data/.env
+hermes-data/sessions/
+hermes-data/logs/
+hermes-data/memories/
+hermes-data/cron/

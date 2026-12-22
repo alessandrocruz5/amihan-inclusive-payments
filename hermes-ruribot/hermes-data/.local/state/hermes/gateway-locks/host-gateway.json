@@ -1,0 +1,16 @@
+{
+  "role": "gateway",
+  "home": "/opt/data",
+  "pid": 241,
+  "createTime": 1796177122.73,
+  "startTime": 473,
+  "bootEpoch": "dd03b35c-6a96-45eb-b410-0dedbfcada92:156",
+  "host": "",
+  "port": null,
+  "protocolVersion": 1,
+  "tokenFingerprint": "",
+  "profiles": [
+    "default"
+  ],
+  "updatedAt": "2026-12-02T02:05:28.168031+00:00"
+}

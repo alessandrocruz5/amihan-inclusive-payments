@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-11-26-mvp-hardening]]"
 id: 03
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: [01]
@@ -34,7 +34,9 @@ wire it into `app.py`; prompt 05 does that.
   URL; migrations prefer the unpooled one.
 - Decisions (locked):
   - Store **no files**. One `checks` row per check. Purge rows older than 30 days.
-  - Caps count **documents** in live mode, over a rolling 24 h globally and a rolling 1 h per client.
+  - Caps count **documents**. The global cap counts **live** rows only, over a rolling 24 h. The per-client cap
+    counts that client's rows in **every mode** over a rolling 1 h (plan D19: production runs offline, and an
+    uncapped offline endpoint could flood the audit table). Prompt 05 decides when each cap is passed.
   - Count and insert happen in **one transaction behind an advisory lock**, so concurrent requests can't
     overshoot. The pooler is in transaction mode, so use `pg_advisory_xact_lock` (transaction-scoped), never
     session locks.
@@ -84,8 +86,8 @@ def purge(conn, days: int = 30) -> int           # DELETE ... WHERE created_at <
 1. `SELECT pg_advisory_xact_lock(727001)` (a constant for the "checks cap" lock).
 2. If `daily_cap` is not None: `SELECT COALESCE(SUM(doc_count),0) FROM checks WHERE mode='live' AND created_at > now() - interval '24 hours'`.
    If `used + doc_count > daily_cap`, raise `CapExceeded("daily")`.
-3. If `client_cap` is not None: the same over `interval '1 hour'` and `client_hash = %s`. If over, raise
-   `CapExceeded("client")`.
+3. If `client_cap` is not None: `SELECT COALESCE(SUM(doc_count),0) FROM checks WHERE client_hash = %s AND created_at > now() - interval '1 hour'`
+   (**no** `mode` filter: every mode counts, D19). If `used + doc_count > client_cap`, raise `CapExceeded("client")`.
 4. `INSERT ... RETURNING id`. Return `str(id)`.
 
 `finish_check` updates `status` and `result` (`psycopg.types.json.Jsonb(result)` when not None). Always use
@@ -93,12 +95,14 @@ parameterized queries, never f-string SQL.
 
 ### `P/tests/test_db.py`
 - Module-level: `pytest.importorskip("psycopg")`. Skip the module if `TEST_DATABASE_URL` is unset.
-- Module fixture: run `migrate.migrate(TEST_DATABASE_URL)` twice (the second run returns `[]`, so it's idempotent).
+- Module fixture: run `migrate.migrate(TEST_DATABASE_URL)` twice. Assert **only** that the second call returns `[]`
+  (idempotent). Don't assert on the first call's result: CI runs `migrate.py` before pytest, so it may be `[]` too.
 - Each test uses a unique `client_hash` (`uuid4().hex`) so tests don't interfere. Global-cap tests read the
   current global live usage first and set `daily_cap = used + N`.
 - Cases: reserve then finish round-trips `status`/`result`. Client cap blocks the 2nd reserve when
   `doc_count` sums past the cap (raises `CapExceeded("client")`). Daily cap raises `CapExceeded("daily")`.
-  Offline-mode rows don't count toward caps. `purge` deletes a row whose `created_at` was backdated 31 days
+  Offline-mode rows don't count toward the daily cap, but they **do** count toward the client cap (an offline
+  reserve then an offline reserve past `client_cap` raises `CapExceeded("client")`). `purge` deletes a row whose `created_at` was backdated 31 days
   (via `UPDATE`) and keeps a fresh one.
 - A concurrency test: 2 threads, each with its own connection, reserving against a `client_cap` that allows
   only one. Exactly one succeeds.

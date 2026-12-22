@@ -15,6 +15,7 @@ expected = json.loads((SAMPLES / "expected.json").read_text())
 # Same request the "Use the synthetic sample set" button sends.
 boundary = uuid.uuid4().hex
 body = (f"--{boundary}\r\nContent-Disposition: form-data; name=\"applicant\"\r\n\r\n{expected['applicant']}\r\n"
+        f"--{boundary}\r\nContent-Disposition: form-data; name=\"synthetic_ack\"\r\n\r\n1\r\n"
         f"--{boundary}\r\nContent-Disposition: form-data; name=\"use_samples\"\r\n\r\n1\r\n--{boundary}--\r\n").encode()
 req = urllib.request.Request(f"{BASE}/check", data=body,
                              headers={"Content-Type": f"multipart/form-data; boundary={boundary}"})

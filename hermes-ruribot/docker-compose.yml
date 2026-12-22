@@ -1,0 +1,37 @@
+# Hermes + stub MCP server + egress proxy. Swap stub-mcp for the Go server when it exists.
+# Postgres is omitted: the stub keeps nothing. Add it with the real case engine.
+services:
+  hermes:
+    image: nousresearch/hermes-agent:stable   # pin a digest before the demo
+    container_name: hermes
+    restart: unless-stopped
+    command: gateway run
+    volumes:
+      - ./hermes-data:/opt/data
+    env_file: ./hermes-data/.env
+    environment:
+      HTTP_PROXY: http://proxy:3128
+      HTTPS_PROXY: http://proxy:3128
+      NO_PROXY: mcp-server,localhost,127.0.0.1
+    depends_on: [proxy, mcp-server]
+    networks: [internal]
+    deploy:
+      resources:
+        limits: { memory: 4G, cpus: "2.0" }
+
+  mcp-server:
+    build: ./stub-mcp
+    environment:
+      MCP_TOKEN: ${MCP_TOKEN:?set MCP_TOKEN in hermes-data/.env or the shell}
+    networks: [internal]
+
+  proxy:
+    image: ubuntu/squid:latest
+    volumes:
+      - ./proxy/squid.conf:/etc/squid/squid.conf:ro
+    networks: [internal, egress]
+
+networks:
+  internal:
+    internal: true      # no direct internet; only the proxy reaches out
+  egress: {}
