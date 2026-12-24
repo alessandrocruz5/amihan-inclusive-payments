@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "04"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: medium
 depends_on: ["01"]
@@ -33,11 +33,11 @@ Rebuild the Python reference environment and confirm the scorer still gives 20/2
 The Go port (05–06), the reader (08) and the tool tests (10, 16) must all reproduce or consume these.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S11** (outputs), **D5**, **D18** and **D22** (golden pin).
+- Repo root: the output of `git rev-parse --show-toplevel`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S11** (outputs), **D5**, **D18** and **D22** (golden pin).
 - **`loan-file-agent/` is read-only** (D18). Import its modules and read its files, but never write there. The only allowed side effects:
   - the git-ignored `.venv`;
   - `__pycache__`: set `sys.dont_write_bytecode = True` anyway;
-  - the scorer's own `reports/score-offline-*.md`, which you delete with `git clean -fq reports/` from `loan-file-agent/app`.
+  - the scorer's own new `reports/score-offline-*.md`. Delete only the untracked files the run created: capture `git ls-files -o --exclude-standard reports/` before the run and remove only the new ones (the Done-when line shows how). Never run `git clean` there: the existing reports are tracked, and other untracked files may be the user's.
 - Reference code to read first:
   - `loan-file-agent/app/app.py:55-79` (`DOC_TYPES`, `PROMPT`), `:160-261` (`to_number`, `clean`, `problems_for`, `evaluate`), `:342-404` (the order of the `/check` pipeline);
   - `crosscheck.py` (`run`, `IMPLEMENTED`), `lookup.py` (`BANK`, `lookup`), `loanfile.py` (`build_loan_file`), `messages.py` (`gap_text`), `caselog.py:70-80` (`compare`);
@@ -49,7 +49,7 @@ The Go port (05–06), the reader (08) and the tool tests (10, 16) must all repr
 1. **Python env.**
    - `cd loan-file-agent/app && uv venv --python 3.12 .venv && uv pip install --python .venv/bin/python -r requirements.txt`.
    - Then `.venv/bin/python score.py` must print `RESULT: PASS` (20/20).
-   - Then `git clean -fq reports/`.
+   - Then delete only the report files that run created (see above).
    - If it doesn't pass, **stop and report**. Don't fix anything in `loan-file-agent/`.
 2. **`internal/policy/agri.yaml`:** `cp loan-file-agent/app/policy.yaml`. Check it with `cmp`.
 3. **Core seed:** `internal/core/seed/customers.csv` and `loans.csv` are **byte-identical** copies of `loan-file-agent/app/data/bank_export/*.csv`. No extra columns: SMS is gone (D11), so no mobile.
@@ -90,7 +90,7 @@ cmp ruribot-hermes/mcp-server/internal/core/seed/loans.csv loan-file-agent/app/d
 loan-file-agent/app/.venv/bin/python ruribot-hermes/mcp-server/testdata/export_golden.py   # exported 21 fixtures, … sidecars
 ls ruribot-hermes/mcp-server/testdata/golden/B*.json | wc -l   # 21
 for f in loan-file-agent/app/samples/borrowers/B14/*.png; do cmp "$f" "ruribot-hermes/mcp-server/testdata/samples/B14/$(basename "$f")"; done
-cd loan-file-agent/app && .venv/bin/python score.py; rc=$?; git clean -fq reports/; exit $rc   # RESULT: PASS
+(cd loan-file-agent/app && before=$(git ls-files -o --exclude-standard reports/); .venv/bin/python score.py; rc=$?; git ls-files -o --exclude-standard reports/ | grep -vxF -e "$before" | xargs rm -f --; exit $rc)   # RESULT: PASS
 git status --porcelain loan-file-agent ruri-bot   # empty
 ```
 - `golden/B14-R.json` has `recheck.resolved == ["identity", "farmer_registration"]`; `golden/B18.json` has a flag with `"record": "customers.csv#C0007"`; `prompt.txt` starts with `You are reading ONE document`.

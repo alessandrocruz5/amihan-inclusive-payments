@@ -1,0 +1,11 @@
+.env
+hermes/customer/*
+!hermes/customer/config.example.yaml
+!hermes/customer/SOUL.md
+hermes/teller/*
+!hermes/teller/config.example.yaml
+!hermes/teller/SOUL.md
+!hermes/teller/skills/
+hermes/teller/skills/*
+!hermes/teller/skills/loan-review/
+hermes/plugins/**/__pycache__/

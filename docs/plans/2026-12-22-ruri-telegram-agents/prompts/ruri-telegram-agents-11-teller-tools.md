@@ -24,7 +24,7 @@ files:
 Implement the two **read-only** Teller Ruri tools from plan S4 (`list_cases`, `get_case`) on `/mcp/teller`. Put the case-detail assembly in a small shared package, `internal/caseview`, so the Mini App (prompt 12) returns the same body without importing `mcpserver`. Teller Ruri gets no write tool: decisions happen only in the Mini App (D2, D15).
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Existing:
   - `internal/mcpserver/audit.go` (P09: `addTool`, `refuse`, `noteCase`, the teller endpoint with `tellersOnly: true`).
   - `customer_tools.go` (P10: patterns for registration and tests).
@@ -81,9 +81,9 @@ Register in `registerTeller`. **Both tools have `ReadOnlyHint: true`.**
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...)
 ! grep -rnE 'Name: *"[a-z_]*(approv|declin|decid|decision)[a-z_]*"' ruribot-hermes/mcp-server/internal/mcpserver
 ```
 - `go test ./internal/mcpserver/ -run Teller -v` and `go test ./internal/caseview/ -v` pass, not skipped.

@@ -25,7 +25,7 @@ Implement the six Customer Ruri tools from plan S3 on `/mcp/customer`, each regi
 **Gate:** run this only after G1 is GO on `ruribot-hermes/SPIKE.md` item 2 (photo path). If it's NO-GO or blank, stop: fallback F2 replaces `submit_document`'s file handoff.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Existing:
   - `internal/mcpserver/audit.go` (P09): `addTool`, `base`, `fileRef()`, `refuse`, `noteCase`, `deps.today()`; endpoint `customer`.
   - `internal/store` (S9), `internal/rules` (S10), `internal/policy`, `internal/reader` (`Sniff`, `Reader`, `NewFixture`, `LoadFixtures`), `internal/notify` (`Sender`, `TellerReady`, `PrivacyNotice`), `internal/callerid.Sign` (for tests), `internal/core.Seed`.
@@ -148,9 +148,9 @@ Scenarios:
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...)
 ! grep -rnE 'Name: *"[a-z_]*(approv|declin|decid|decision)[a-z_]*"' ruribot-hermes/mcp-server/internal/mcpserver
 grep -c 'Core(' ruribot-hermes/mcp-server/internal/mcpserver/customer_tools.go   # 1
 ```

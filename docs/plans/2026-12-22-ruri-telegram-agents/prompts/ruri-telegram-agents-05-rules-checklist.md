@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "05"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: ["04"]
@@ -34,7 +34,7 @@ Port the deterministic checklist rules from the Python reference to Go, and prov
 These are pure functions, with no I/O except the embedded policy files.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S10** (Rules API: match the signatures), **S11** (fixture format) and **S12** (parity traps 1–11; follow them exactly).
 - The Python source to port, read in full:
   - `loan-file-agent/app/names.py`
@@ -90,9 +90,9 @@ These are pure functions, with no I/O except the embedded policy files.
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && go test ./...
-cd ruribot-hermes/mcp-server && go test ./internal/rules/ -run Golden -v | grep -c -- '--- PASS: TestGolden/'   # 21
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && go test ./...)
+(cd ruribot-hermes/mcp-server && go test ./internal/rules/ -run Golden -v | grep -c -- '--- PASS: TestGolden/')   # 21
 ```
 - `go test ./internal/rules/ -run 'TestNames|TestAgriPolicy' -v` passes (it doesn't skip).

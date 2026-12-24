@@ -1,0 +1,279 @@
+{
+  "id": "B14",
+  "product": "agri",
+  "applicant": "Teresa Lopez",
+  "today": "2026-11-29",
+  "case_id": "GOLDEN",
+  "raw": [
+    [
+      "01_id.png",
+      {
+        "doc_type": "national_id",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2021-11-30",
+        "expiry_date": "2025-10-25",
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "02_farm_tenure.png",
+      {
+        "doc_type": "tax_declaration",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2024-06-12",
+        "expiry_date": null,
+        "address": "Sitio Ilaya, Brgy. San Isidro, Sample Town",
+        "farm_size_ha": 1.8,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "04_barangay_clearance.png",
+      {
+        "doc_type": "barangay_clearance",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-10-15",
+        "expiry_date": null,
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "05_income.png",
+      {
+        "doc_type": "gcash_statement",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-10-30",
+        "expiry_date": null,
+        "address": null,
+        "farm_size_ha": null,
+        "amount_php": 48500.0,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "06_loan_application.png",
+      {
+        "doc_type": "loan_application",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-11-26",
+        "expiry_date": null,
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": 1.8,
+        "amount_php": 30000.0,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "07_unrelated_photo.png",
+      {
+        "doc_type": "other",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": null,
+        "issue_date": null,
+        "expiry_date": null,
+        "address": null,
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ]
+  ],
+  "docs": [
+    [
+      "01_id.png",
+      {
+        "doc_type": "national_id",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2021-11-30",
+        "expiry_date": "2025-10-25",
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "02_farm_tenure.png",
+      {
+        "doc_type": "tax_declaration",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2024-06-12",
+        "expiry_date": null,
+        "address": "Sitio Ilaya, Brgy. San Isidro, Sample Town",
+        "farm_size_ha": 1.8,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "04_barangay_clearance.png",
+      {
+        "doc_type": "barangay_clearance",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-10-15",
+        "expiry_date": null,
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "05_income.png",
+      {
+        "doc_type": "gcash_statement",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-10-30",
+        "expiry_date": null,
+        "address": null,
+        "farm_size_ha": null,
+        "amount_php": 48500.0,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "06_loan_application.png",
+      {
+        "doc_type": "loan_application",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": "Teresa Lopez",
+        "issue_date": "2026-11-26",
+        "expiry_date": null,
+        "address": "Brgy. San Isidro, Sample Town",
+        "farm_size_ha": 1.8,
+        "amount_php": 30000.0,
+        "alteration_signs": []
+      }
+    ],
+    [
+      "07_unrelated_photo.png",
+      {
+        "doc_type": "other",
+        "legible": true,
+        "legibility_note": "",
+        "name_on_document": null,
+        "issue_date": null,
+        "expiry_date": null,
+        "address": null,
+        "farm_size_ha": null,
+        "amount_php": null,
+        "alteration_signs": []
+      }
+    ]
+  ],
+  "items": [
+    {
+      "id": "identity",
+      "label": "Valid government ID",
+      "label_tl": "Valid na government ID",
+      "clause": "POL-AGRI-1.1",
+      "file": "01_id.png",
+      "reason": "expired on 2025-10-25",
+      "problems": [
+        {
+          "code": "expired",
+          "date": "2025-10-25"
+        }
+      ],
+      "status": "problem"
+    },
+    {
+      "id": "farm_tenure",
+      "label": "Proof of farm tenure (title, tax declaration, lease, or barangay farmer certification)",
+      "label_tl": "Patunay ng pagmamay-ari o paggamit ng sakahan (titulo, tax declaration, kontrata ng upa, o sertipikasyon ng barangay)",
+      "clause": "POL-AGRI-1.2",
+      "file": "02_farm_tenure.png",
+      "reason": "",
+      "problems": [],
+      "status": "present"
+    },
+    {
+      "id": "farmer_registration",
+      "label": "RSBSA farmer registration certificate",
+      "label_tl": "RSBSA registration certificate",
+      "clause": "POL-AGRI-1.3",
+      "file": null,
+      "reason": "no matching document uploaded",
+      "problems": [],
+      "status": "missing"
+    },
+    {
+      "id": "barangay_clearance",
+      "label": "Barangay clearance issued within the last 6 months",
+      "label_tl": "Barangay clearance na inisyu sa loob ng huling 6 na buwan",
+      "clause": "POL-AGRI-1.4",
+      "file": "04_barangay_clearance.png",
+      "reason": "",
+      "problems": [],
+      "status": "present"
+    },
+    {
+      "id": "income_evidence",
+      "label": "Income evidence (GCash/e-wallet statement or buyer receipts)",
+      "label_tl": "Patunay ng kita (GCash/e-wallet statement o resibo mula sa buyer)",
+      "clause": "POL-AGRI-1.5",
+      "file": "05_income.png",
+      "reason": "",
+      "problems": [],
+      "status": "present"
+    },
+    {
+      "id": "application_form",
+      "label": "Signed loan application form",
+      "label_tl": "Pirmadong loan application form",
+      "clause": "POL-AGRI-1.6",
+      "file": "06_loan_application.png",
+      "reason": "",
+      "problems": [],
+      "status": "present"
+    }
+  ],
+  "unrecognised": [
+    "07_unrelated_photo.png"
+  ],
+  "extra": [],
+  "lookup": {
+    "status": "not_found"
+  },
+  "flags": [],
+  "checks_run": [
+    "POL-AGRI-2.1",
+    "POL-AGRI-2.2",
+    "POL-AGRI-2.3",
+    "POL-AGRI-2.4",
+    "POL-AGRI-2.5"
+  ],
+  "loan_file_markdown": "# Loan file: Teresa Lopez (prepared 2026-11-29, case GOLDEN)\n\n## 1. Applicant\n- Name as entered by officer: Teresa Lopez [src: officer entry]\n- Name on 01_id.png: Teresa Lopez [src: 01_id.png]\n- Name on 02_farm_tenure.png: Teresa Lopez [src: 02_farm_tenure.png]\n- Name on 04_barangay_clearance.png: Teresa Lopez [src: 04_barangay_clearance.png]\n- Name on 05_income.png: Teresa Lopez [src: 05_income.png]\n- Name on 06_loan_application.png: Teresa Lopez [src: 06_loan_application.png]\n\n## 2. Checklist\n- Valid government ID: Problem — expired on 2025-10-25 (01_id.png) [rule: POL-AGRI-1.1] [src: 01_id.png]\n- Proof of farm tenure (title, tax declaration, lease, or barangay farmer certification): Present (02_farm_tenure.png) [rule: POL-AGRI-1.2] [src: 02_farm_tenure.png]\n- RSBSA farmer registration certificate: Missing [rule: POL-AGRI-1.3]\n- Barangay clearance issued within the last 6 months: Present (04_barangay_clearance.png) [rule: POL-AGRI-1.4] [src: 04_barangay_clearance.png]\n- Income evidence (GCash/e-wallet statement or buyer receipts): Present (05_income.png) [rule: POL-AGRI-1.5] [src: 05_income.png]\n- Signed loan application form: Present (06_loan_application.png) [rule: POL-AGRI-1.6] [src: 06_loan_application.png]\n\n## 3. Cross-check flags\n- None raised [rule: POL-AGRI-2.1] [rule: POL-AGRI-2.2] [rule: POL-AGRI-2.3] [rule: POL-AGRI-2.4] [rule: POL-AGRI-2.5]\n\n## 4. Evidence read from documents\n- Farm size: 1.8 ha [src: 02_farm_tenure.png]\n- Farm size: 1.8 ha [src: 06_loan_application.png]\n- Income evidence amount: PHP 48,500.00 [src: 05_income.png]\n- Requested loan amount: PHP 30,000.00 [src: 06_loan_application.png]\n- Address on 01_id.png: Brgy. San Isidro, Sample Town [src: 01_id.png]\n- Address on 02_farm_tenure.png: Sitio Ilaya, Brgy. San Isidro, Sample Town [src: 02_farm_tenure.png]\n- Address on 04_barangay_clearance.png: Brgy. San Isidro, Sample Town [src: 04_barangay_clearance.png]\n- Address on 06_loan_application.png: Brgy. San Isidro, Sample Town [src: 06_loan_application.png]\n\n## 5. Bank records\n- No existing customer record found by exact name [record: customers.csv]\n\n## 6. Open items for the borrower (one visit)\n- Needs replacing: Valid government ID — expired on 2025-10-25 (01_id.png) [rule: POL-AGRI-1.1] [src: 01_id.png]\n- Missing: RSBSA farmer registration certificate [rule: POL-AGRI-1.3]\n- Files not matched to any requirement: 07_unrelated_photo.png [src: 07_unrelated_photo.png]\n\n---\nRuriBot prepares this file. It makes no decision and no recommendation; the loan officer decides.\n",
+  "messages": {
+    "en": "Loan file for Teresa Lopez: please provide the following in ONE visit:\n- Needs replacing: Valid government ID - expired on 2025-10-25 (01_id.png) [POL-AGRI-1.1]\n- Missing: RSBSA farmer registration certificate [POL-AGRI-1.3]",
+    "tl": "Para sa loan ni Teresa Lopez: pakidala po ang mga sumusunod sa ISANG pagbisita:\n- Kailangang palitan: Valid na government ID - nag-expire noong 2025-10-25 (01_id.png) [POL-AGRI-1.1]\n- Kulang: RSBSA registration certificate [POL-AGRI-1.3]"
+  },
+  "recheck": null
+}

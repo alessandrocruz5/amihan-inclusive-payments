@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "07"
 unit:
-status: todo
+status: done
 model: opus
 effort: high
 depends_on: ["06"]
@@ -14,6 +14,8 @@ files:
     - ruribot-hermes/mcp-server/internal/store/store.go
     - ruribot-hermes/mcp-server/internal/store/storetest/storetest.go
     - ruribot-hermes/mcp-server/internal/store/store_test.go
+    - ruribot-hermes/mcp-server/internal/store/purge.go
+    - ruribot-hermes/mcp-server/internal/store/purge_test.go
     - ruribot-hermes/mcp-server/internal/core/seed.go
   modify:
     - ruribot-hermes/mcp-server/cmd/ruribot/main.go
@@ -28,17 +30,18 @@ Build the case engine:
 - an embedded migration;
 - a `store` package that implements exactly the plan's Store API, with **race-free** caps and lifecycle guards;
 - a per-test schema helper;
-- the embedded synthetic core seed.
+- the embedded synthetic core seed;
+- the 30-day retention purge (D24).
 
-Then wire it into `main`: connect, migrate, import the core at startup and daily at 01:00 Manila. No MCP tool changes; prompts 09–12 use the store.
+Then wire it into `main`: connect, migrate, import the core and purge at startup and daily at 01:00 Manila. No MCP tool changes; prompts 09–12 use the store.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Existing:
   - `cmd/ruribot/main.go`: the MCP listener (prompt 01).
   - `internal/rules`: `Doc`, `Customer`, `Loan`, `ParseCustomersCSV`, `ParseLoansCSV`, `ManilaToday`.
   - `internal/core/seed/customers.csv` and `loans.csv` (prompt 04).
-- Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S8 (schema) and S9 (Store API) are the contract: implement them exactly.** Also read **D3** (caps), **D13** (lifecycle), **D14** (packet version) and **D22** (append-only audit).
+- Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S8 (schema) and S9 (Store API) are the contract: implement them exactly.** Also read **D3** (caps), **D13** (lifecycle), **D14** (packet version), **D22** (append-only audit) and **D24** (retention).
 - New dependency (D20): `github.com/jackc/pgx/v5` (pgxpool). Nothing else.
 - Test DB: `TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable'`, started with `docker run -d --rm --name ruribot-pg-test -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:17-alpine` (ignore "already in use").
 
@@ -46,7 +49,7 @@ Then wire it into `main`: connect, migrate, import the core at startup and daily
 - **`migrations/001_init.sql`:** S8 verbatim, minus the `schema_migrations` table (the runner owns it).
 - **`store.go`:**
   - **Open and migrate.** `//go:embed migrations/*.sql`. `Open(ctx, url)` builds the pgxpool and pings with up to 10 retries 2 s apart. Then it migrates in one transaction: `SELECT pg_advisory_xact_lock(727401)`, `CREATE TABLE IF NOT EXISTS schema_migrations(...)`, then each `NNN_*.sql` not yet applied, in order, inserting its version.
-  - **Clock.** It defaults to `time.Now`; `SetClock` overrides it. Manila dates come from `s.Now().In(Asia/Manila)`.
+  - **Clock.** It defaults to `time.Now`; `SetClock` overrides it. Manila dates come from `s.Now().In(Asia/Manila)`. Every `created_at`, `at`, `submitted_at` and `decided_at` the store writes is set from `s.Now()` explicitly, never left to the column default (S8), so tests can move time.
   - **`CreateCase`**, in one transaction:
     1. `pg_advisory_xact_lock(727402)`.
     2. Count cases where `manila_date = today`; if the count is `>= dailyCap`, return `ErrDailyCap`.
@@ -79,7 +82,20 @@ Then wire it into `main`: connect, migrate, import the core at startup and daily
   - **Consent.** `AddConsent` is `INSERT … ON CONFLICT DO NOTHING`, then it selects `at`.
   - **`ListCases`**: the statuses filter (an empty slice means all) and the limit, ordered by id. The tools sort.
   - **`GetCase`, `OpenCaseFor`, `LatestCaseFor`** return `ErrNotFound` when no row exists (wrapped is fine).
-  - **Append-only.** The store never runs UPDATE or DELETE on `audit`, `timeline` or `decisions` (D22).
+  - **Append-only.** `store.go` never runs UPDATE or DELETE on `audit`, `timeline` or `decisions` (D22). The only DELETEs live in `purge.go`.
+- **`purge.go`** (D24): `const RetentionDays = 30`, `type PurgeCounts struct{ Cases, Audit, Consents int64 }`, `func (s *Store) Purge(ctx) (PurgeCounts, error)`. One transaction:
+  1. `pg_advisory_xact_lock(727403)`; `cutoff = s.Now().Add(-RetentionDays * 24 * time.Hour)`.
+  2. Stale cases: `id` where `COALESCE((SELECT max(at) FROM timeline WHERE case_id = cases.id), created_at) < cutoff`, any status.
+  3. Delete their rows child-first: `document_files` (through `documents`), `documents`, `packets`, `decisions`, `timeline`, `notifications`, then `cases`.
+  4. `DELETE FROM audit WHERE at < cutoff`.
+  5. `DELETE FROM consents c WHERE at < cutoff AND NOT EXISTS (SELECT 1 FROM cases WHERE tg_user_id = c.tg_user_id)`.
+  6. Return the counts. No UPDATE anywhere in the file; never touch `core_*` or `schema_migrations`.
+- **`purge_test.go`** (clock T = 2026-12-22 10:00 Manila):
+  - At T: case A (tg 1) with a document, a submitted packet, a `more_info` decision, a notification, consent and audit rows. At T+20 d: case B (tg 2) with a document and consent.
+  - Purge at T+29 d → all zero; A is intact.
+  - Purge at T+31 d → `Cases == 1`: A and every one of its child rows are gone (count each table by `case_id`), A's consent and the audit rows from T are gone; B, its document bytes, its consent and the T+20 d audit rows remain. `core_customers` count is unchanged.
+  - A second Purge at T+31 d → all zero.
+  - Purge on an empty schema → all zero, no error.
 - **`storetest/storetest.go`:** `func Open(t testing.TB) *store.Store`.
   - `t.Skip` if `TEST_DATABASE_URL` is empty.
   - Create schema `t_<16 hex>` on a plain connection, then `store.Open(url + "&search_path=t_…")` (handle a URL with no `?`).
@@ -107,7 +123,8 @@ Then wire it into `main`: connect, migrate, import the core at startup and daily
   - Audit and timeline rows come back in insertion order.
 - **`cmd/ruribot/main.go` (modify):**
   - Require `DATABASE_URL` (a clear fatal error if missing), then `store.Open`, then `core.Seed()` + `ImportCore`, with the log line `core import: N customers, M loans, as_of …`.
-  - A goroutine sleeps until the next 01:00 Asia/Manila, re-imports, and repeats. It stops on context cancel.
+  - Then `store.Purge`, logging `purge: N cases, M audit rows, K consents` (counts only, never names or case data). A purge error is logged as `purge failed: <err>` and doesn't stop the server.
+  - A goroutine sleeps until the next 01:00 Asia/Manila, re-imports, purges the same way, and repeats. It stops on context cancel.
   - Keep the MCP listener unchanged. Don't pass the store to `mcpserver` yet (prompt 09 does).
 
 ## Do not
@@ -119,10 +136,12 @@ Then wire it into `main`: connect, migrate, import the core at startup and daily
 ## Done when
 ```bash
 docker run -d --rm --name ruribot-pg-test -e POSTGRES_PASSWORD=test -p 55432:5432 postgres:17-alpine 2>/dev/null || true
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./internal/store/ -v -run . | grep -c -- '--- SKIP'   # 0
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./internal/store/ -v -run . | grep -c -- '--- SKIP')   # 0
 ! grep -niE '(update|delete +from) +(audit|timeline|decisions)\b' ruribot-hermes/mcp-server/internal/store/store.go
+! grep -niE '\bupdate\b' ruribot-hermes/mcp-server/internal/store/purge.go
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./internal/store/ -run Purge -v | grep -c -- '--- PASS')   # ≥ 1
 ```
-- `MCP_CUSTOMER_TOKEN=$(openssl rand -hex 32) MCP_TELLER_TOKEN=$(openssl rand -hex 32) DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go run ./cmd/ruribot` logs `core import: … customers, … loans`. Without `DATABASE_URL` it exits non-zero with a clear message.
+- `MCP_CUSTOMER_TOKEN=$(openssl rand -hex 32) MCP_TELLER_TOKEN=$(openssl rand -hex 32) DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go run ./cmd/ruribot` logs `core import: … customers, … loans` and then `purge: 0 cases, …`. Without `DATABASE_URL` it exits non-zero with a clear message.

@@ -1,0 +1,11 @@
+# D16: only the teller Mini App (/app/*) is public. The MCP listener on
+# mcp-server:9000 is never proxied; everything else gets a 404.
+{$RURI_PUBLIC_HOST} {
+	redir /app /app/
+	handle /app/* {
+		reverse_proxy mcp-server:8080
+	}
+	handle {
+		respond 404
+	}
+}

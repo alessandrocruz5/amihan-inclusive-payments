@@ -6,7 +6,7 @@ unit:
 status: todo
 model: sonnet
 effort: medium
-depends_on: ["10", "11", "12", "13"]
+depends_on: ["08c", "10", "11", "12", "13"]
 parallel_group: N
 files:
   create:
@@ -25,7 +25,7 @@ files:
 Write the two agents' identities and hard rules (`SOUL.md` ×2), the teller's `loan-review` skill, and the script that creates the teller morning digest. Then finalise both `config.example.yaml` files from the SPIKE results. No Go or Python code. The server owns every rule, list and text; the agents only drive the tools.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`.
   - **S3 and S4 are the tool contract**: use exactly those tool names, inputs and output fields.
   - Also read **D2** (decisions only in the Mini App), **D3**, **D9**, **D12** (consent and withdraw need the borrower's Hermes confirmation), **D13**, **D15**, **D17** and **D21**.
 - **Read `ruribot-hermes/SPIKE.md` first and apply its results:**
@@ -34,6 +34,7 @@ Write the two agents' identities and hard rules (`SOUL.md` ×2), the teller's `l
   - the valid `platforms.telegram.extra` keys and the command behaviour (item 5);
   - the `image_input_mode` that exposed the photo path (item 2);
   - the plugin-enable key (item 1);
+  - whether the Gemini provider needs `google` in `plugins.enabled` (item 13);
   - the cron delivery syntax.
 
   Where an item is still blank, keep the documented default and add a `# UNVERIFIED (SPIKE.md item N)` comment.
@@ -110,7 +111,7 @@ Hard rules:
 - A header comment: the core import runs inside the Go server at 01:00; the customer bot has no cron.
 
 ### Config finalisation
-- `hermes/customer/config.example.yaml` and `hermes/teller/config.example.yaml`: apply the SPIKE results above.
+- `hermes/customer/config.example.yaml` and `hermes/teller/config.example.yaml`: apply the SPIKE results above, including **item 13** (Gemini in Hermes): if `google` had to be enabled, add it to `plugins.enabled` next to `ruri_guard`. Keep the `model:` block from prompt 08c exactly (`provider: gemini`, `default: gemini-3.5-flash-lite`, `base_url: https://generativelanguage.googleapis.com/v1beta`; D21).
 - **Keep exactly:**
   - `approvals.mode: manual`, `cron_mode: deny`;
   - the D17 toolset lists (customer includes `skills`);

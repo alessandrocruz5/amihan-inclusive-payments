@@ -1,0 +1,111 @@
+name: ruribot
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ruribot
+      POSTGRES_DB: ruribot
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ruribot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mcp-server:
+    build: ./mcp-server
+    env_file:
+      - path: ./.env
+        required: false
+    environment:
+      DATABASE_URL: postgres://ruribot:${POSTGRES_PASSWORD:-}@postgres:5432/ruribot?sslmode=disable
+      MCP_CUSTOMER_TOKEN: ${MCP_CUSTOMER_TOKEN:-}
+      MCP_TELLER_TOKEN: ${MCP_TELLER_TOKEN:-}
+      RURI_STAMP_KEY_CUSTOMER: ${RURI_STAMP_KEY_CUSTOMER:-}
+      RURI_STAMP_KEY_TELLER: ${RURI_STAMP_KEY_TELLER:-}
+      CUSTOMER_BOT_TOKEN: ${CUSTOMER_BOT_TOKEN:-}
+      TELLER_BOT_TOKEN: ${TELLER_BOT_TOKEN:-}
+      TELLER_BOT_USERNAME: ${TELLER_BOT_USERNAME:-}
+      MINIAPP_SHORT_NAME: ${MINIAPP_SHORT_NAME:-}
+      TELLER_TELEGRAM_IDS: ${TELLER_TELEGRAM_IDS:-}
+      RURI_PUBLIC_HOST: ${RURI_PUBLIC_HOST:-}
+      OPENCODE_API_KEY: ${OPENCODE_API_KEY:-}
+      READER_MODE: ${READER_MODE:-live}
+      READER_MODEL: ${READER_MODEL:-claude-haiku-5-5}
+      READER_BASE_URL: ${READER_BASE_URL:-https://opencode.ai/inference/anthropic}
+      READER_AUTH: ${READER_AUTH:-x-api-key}
+      READER_FIXTURES: ${READER_FIXTURES:-/golden/sidecars.json}
+      HERMES_MEDIA_PREFIX: ${HERMES_MEDIA_PREFIX:-/opt/data/cache}
+      HERMES_MEDIA_ROOT: ${HERMES_MEDIA_ROOT:-/media/customer}
+      MAX_NEW_CASES_PER_DAY: ${MAX_NEW_CASES_PER_DAY:-30}
+      NOTIFY_ENABLED: ${NOTIFY_ENABLED:-false}
+    volumes:
+      # D8: Hermes customer media cache, read-only. Path fixed by SPIKE.md item 2.
+      - ./hermes/customer/cache:/media/customer:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  hermes-customer:
+    image: nousresearch/hermes-agent:${HERMES_TAG:-stable}
+    command: gateway run
+    volumes:
+      - ./hermes/customer:/opt/data
+      - ./hermes/plugins/ruri_guard:/opt/data/plugins/ruri_guard:ro
+    environment:
+      TELEGRAM_BOT_TOKEN: ${CUSTOMER_BOT_TOKEN:-}
+      # D3 public bot; SPIKE.md item 3 confirms the key
+      GATEWAY_ALLOW_ALL_USERS: "true"
+      OPENCODE_ZEN_API_KEY: ${OPENCODE_API_KEY:-}
+      MCP_CUSTOMER_TOKEN: ${MCP_CUSTOMER_TOKEN:-}
+      RURI_AGENT: customer
+      RURI_STAMP_KEY: ${RURI_STAMP_KEY_CUSTOMER:-}
+      RURI_MEDIA_PREFIX: ${HERMES_MEDIA_PREFIX:-/opt/data/cache}
+      RURI_RATE_PER_HOUR: ${RURI_RATE_PER_HOUR:-40}
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+
+  hermes-teller:
+    image: nousresearch/hermes-agent:${HERMES_TAG:-stable}
+    command: gateway run
+    volumes:
+      - ./hermes/teller:/opt/data
+      - ./hermes/plugins/ruri_guard:/opt/data/plugins/ruri_guard:ro
+    environment:
+      TELEGRAM_BOT_TOKEN: ${TELLER_BOT_TOKEN:-}
+      TELEGRAM_ALLOWED_USERS: ${TELLER_TELEGRAM_IDS:-}
+      TELEGRAM_HOME_CHANNEL: ${TELLER_HOME_CHANNEL:-}
+      OPENCODE_ZEN_API_KEY: ${OPENCODE_API_KEY:-}
+      MCP_TELLER_TOKEN: ${MCP_TELLER_TOKEN:-}
+      RURI_AGENT: teller
+      RURI_STAMP_KEY: ${RURI_STAMP_KEY_TELLER:-}
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2-alpine
+    # D16: the only published ports in the stack.
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      RURI_PUBLIC_HOST: ${RURI_PUBLIC_HOST:-localhost}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - mcp-server
+    restart: unless-stopped
+
+volumes:
+  pgdata: {}
+  caddy_data: {}
+  caddy_config: {}

@@ -1,0 +1,46 @@
+# Customer Ruri: Hermes config (hermes-customer, mounted at /opt/data).
+#
+# Copy to config.yaml next to this file (config.yaml is git-ignored).
+#
+# This bot is PUBLIC (plan D3): anyone on Telegram can message it. Compose sets
+# GATEWAY_ALLOW_ALL_USERS=true (SPIKE.md item 3 confirms the key).
+#  - Never add tools, toolsets or admins here.
+#  - Never add the ruribot MCP tools to command_allowlist: give_consent and
+#    withdraw_application must stay behind the borrower's own confirmation (D12).
+#
+# Secrets come from the container env (compose .env); ${VAR} expands from env.
+# Keys marked UNVERIFIED are checked in SPIKE.md.
+
+model:
+  provider: opencode-zen
+  default: claude-sonnet-5-5        # D21; cost option: claude-haiku-5-5
+
+agent:
+  image_input_mode: native          # SPIKE item 2 decides which mode gives the agent the saved photo path
+  # D17: everything off except MCP. The public bot also loses skills.
+  disabled_toolsets: [memory, web, search, terminal, browser, code_execution, file, delegation, cronjob, session_search, skills]
+
+approvals:
+  mode: manual
+  timeout: 300
+  cron_mode: deny
+  tools:                            # D12: the borrower confirms these outside the model
+    "mcp__ruribot__give_consent": ask
+    "mcp__ruribot__withdraw_application": ask
+
+plugins:
+  enabled: [ruri_guard]             # UNVERIFIED key (SPIKE item 1)
+
+mcp_servers:
+  ruribot:
+    url: "http://mcp-server:9000/mcp/customer"
+    headers: { Authorization: "Bearer ${MCP_CUSTOMER_TOKEN}" }
+    trust: full
+    timeout: 120                    # the server reads photos with a model call
+
+platforms:
+  telegram:
+    extra:
+      dm_threads: shared            # one session per DM
+      allow_admin_from: []          # no admins on the public bot
+      user_allowed_commands: [new, help]   # SPIKE item 5

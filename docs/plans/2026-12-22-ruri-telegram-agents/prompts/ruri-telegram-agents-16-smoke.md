@@ -23,7 +23,7 @@ files:
 Write a `smoke` binary that drives the whole borrower → teller → decision flow against the **running compose stack**, with real HTTP, real bearer tokens, real signed stamps and real signed `initData`. It exits non-zero on any deviation. It proves R2–R8 on the deployed wiring (env, mounts, listeners) before the live rehearsal (G2). Ship it in the image, give it a compose `smoke` profile, and document it.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S3, S4, S5 and S6 are the contract.** Also read D3, D9, D13 and D14.
 - Reusable code:
   - `internal/callerid.Sign` for stamps;
@@ -109,8 +109,8 @@ Note that the smoke creates cases and that the core re-imports at startup. Never
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)" && go vet ./... && go build ./cmd/smoke
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./...
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)" && go vet ./... && go build ./cmd/smoke)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./...)
 docker compose -f ruribot-hermes/docker-compose.yml config -q
 docker compose -f ruribot-hermes/docker-compose.yml --profile smoke config --format json | python3 -I -c "import json,sys; s=json.load(sys.stdin)['services']['smoke']; assert not s.get('ports'); print('ok')"
 ```

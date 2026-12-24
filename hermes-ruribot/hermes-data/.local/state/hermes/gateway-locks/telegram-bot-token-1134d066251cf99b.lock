@@ -1,0 +1,1 @@
+{"pid": 233, "kind": "hermes-gateway", "argv": ["hermes", "gateway", "run", "--replace"], "start_time": 1613993, "hermes_home": "/opt/data", "pidns": "4026532835", "scope": "telegram-bot-token", "identity_hash": "1134d066251cf99b", "metadata": {"platform": "telegram"}, "updated_at": "2026-12-03T00:56:48.844757+00:00", "profile": "default"}

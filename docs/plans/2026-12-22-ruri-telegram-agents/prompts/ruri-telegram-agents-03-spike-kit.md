@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "03"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: ["02"]
@@ -24,7 +24,7 @@ files:
 Write the two Hermes agent configs (Customer Ruri, public; Teller Ruri, allowlisted), a **probe** version of the `ruri_guard` plugin, and `SPIKE.md`. The plugin logs what Hermes hooks actually receive and stamps an **unsigned** `_caller` onto `ruribot` tool calls. `SPIKE.md` is the go/no-go checklist the user runs on Telegram against prompt 01's stub tools (gate G1). Its results fix the facts that prompts 09–15 depend on. No Go code.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **D3, D6–D8, D12, D17, D21**, **S2**, **S5**, the **Fallbacks** (F1, F2) and **Assumptions**.
+- Repo root: the output of `git rev-parse --show-toplevel`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **D3, D6–D8, D12, D17, D21**, **S2**, **S5**, the **Fallbacks** (F1, F2) and **Assumptions**.
 - Prompt 01's stub tools:
   - `/mcp/customer`: `whoami` (echoes `_caller`), `probe_file(file_ref)` (maps `HERMES_MEDIA_PREFIX` → `HERMES_MEDIA_ROOT` and reports `exists`/`magic`), and `give_consent` (not read-only).
   - `/mcp/teller`: `whoami`.
@@ -152,7 +152,10 @@ The header comment says the bot is allowlisted through `TELEGRAM_ALLOWED_USERS` 
    - Record which header works (→ `READER_AUTH`) and that the image is read.
 10. **Toolsets.** `docker compose exec hermes-customer /opt/hermes/.venv/bin/hermes tools` shows only MCP tools active.
 11. **HTTPS.** With `RURI_PUBLIC_HOST` set to the box's sslip.io name, `docker compose up -d caddy` gets a certificate, and `curl -sI https://$RURI_PUBLIC_HOST/app/` reaches Caddy (502 is fine before prompt 12).
-12. **Transcripts.** Record where the session transcripts live under `/opt/data`, for the cleanup step.
+12. **Transcripts and retention** (plan D24; prompt 15's `pruner` reads these). Record:
+    - where session transcripts and logs live under `/opt/data`;
+    - whether Hermes has a setting that expires sessions (its key and unit), and whether it is on by default;
+    - whether a session still answers after its cached photo is deleted: send a photo, delete it from the cache, then send "what did I send earlier?". If it errors, the media cache must be kept 30 days instead of 1.
 
 **Outcome:** GO, or NO-GO with the failing item.
 

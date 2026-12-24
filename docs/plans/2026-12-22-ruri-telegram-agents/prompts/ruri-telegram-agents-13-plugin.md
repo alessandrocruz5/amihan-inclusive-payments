@@ -6,7 +6,7 @@ unit:
 status: todo
 model: opus
 effort: high
-depends_on: ["03"]
+depends_on: ["03", "08c"]
 parallel_group: M
 files:
   create:
@@ -30,7 +30,7 @@ It **fails closed** whenever it can't do its job. Stdlib only, with unit tests t
 **Gate:** run this only after G1 has recorded SPIKE.md items 1, 2, 6 and 7. If any of them is blank or NO-GO, stop and report.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. The plugin dir is `ruribot-hermes/hermes/plugins/ruri_guard/`, mounted read-only at `/opt/data/plugins/ruri_guard` in `hermes-customer` and `hermes-teller` (compose, P02).
+- Repo root: the output of `git rev-parse --show-toplevel`. The plugin dir is `ruribot-hermes/hermes/plugins/ruri_guard/`, mounted read-only at `/opt/data/plugins/ruri_guard` in `hermes-customer` and `hermes-teller` (compose, P02).
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S5 is the contract**: stamp fields, the MAC string, the block rules, the rate limit, the tool-name regex and the test vectors. Also read **D3, D7, D8** and the Fallbacks.
 - **Read `ruribot-hermes/SPIKE.md` first and use what it records,** not the docs, for:
   - the manifest keys and plugin enabling (item 1);

@@ -1,0 +1,45 @@
+# Teller Ruri: Hermes config (hermes-teller, mounted at /opt/data).
+#
+# Copy to config.yaml next to this file (config.yaml is git-ignored).
+#
+# This bot is ALLOWLISTED: compose sets TELEGRAM_ALLOWED_USERS from
+# TELLER_TELEGRAM_IDS in .env, so only tellers can message it.
+# Its MCP tools are read-only (D15). Tellers decide only in the Mini App (D2).
+#
+# Secrets come from the container env (compose .env); ${VAR} expands from env.
+# Keys marked UNVERIFIED are checked in SPIKE.md.
+
+model:
+  provider: opencode-zen
+  default: claude-sonnet-5-5        # D21
+
+agent:
+  image_input_mode: native
+  # D17: everything off except MCP and skills (the loan-review skill, P14).
+  disabled_toolsets: [memory, web, search, terminal, browser, code_execution, file, delegation, cronjob, session_search]
+
+skills:
+  write_approval: true
+
+approvals:
+  mode: manual
+  timeout: 300
+  cron_mode: deny
+  approvers: ["REPLACE_TELLER_TELEGRAM_ID"]   # numeric Telegram ID(s) from @userinfobot
+  approvers_only: true
+
+plugins:
+  enabled: [ruri_guard]             # UNVERIFIED key (SPIKE item 1)
+
+mcp_servers:
+  ruribot:
+    url: "http://mcp-server:9000/mcp/teller"
+    headers: { Authorization: "Bearer ${MCP_TELLER_TOKEN}" }
+    trust: full
+    timeout: 60
+
+platforms:
+  telegram:
+    extra:
+      dm_threads: per_thread
+      user_allowed_commands: [new, help]

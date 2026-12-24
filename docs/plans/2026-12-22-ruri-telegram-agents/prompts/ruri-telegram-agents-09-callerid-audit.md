@@ -6,7 +6,7 @@ unit:
 status: todo
 model: opus
 effort: high
-depends_on: ["07", "08"]
+depends_on: ["07", "08a"]
 parallel_group: I
 files:
   create:
@@ -33,11 +33,11 @@ Then remove prompt 01's spike stubs, and wire the store, reader and notifier int
 **Gate:** run this only after G1 is GO on `ruribot-hermes/SPIKE.md` item 1 (identity). If item 1 is NO-GO or blank, stop and report: fallback F1 changes this prompt.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Existing:
   - `internal/mcpserver/server.go` (P01): two endpoints with per-endpoint bearer auth, the `// SPIKE STUBS` block, and `registerCustomer`/`registerTeller`.
   - `internal/store` (P07, the S9 API, `storetest.Open`).
-  - `internal/reader` (P08: `Reader`, `NewOpenCode`, `NewFixture`, `LoadFixtures`).
+  - `internal/reader` (P08, Gemini client from P08a: `Reader`, `NewGemini`, `NewFixture`, `LoadFixtures`).
   - `internal/notify` (P08: `Sender`, `NewTelegram`, `NewLogOnly`).
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S5 is the contract** (format, verify rules, test vectors). Also read **S2** (env), **S8** (audit columns, actors), **D7**, **D22** and the G1 results in `ruribot-hermes/SPIKE.md`.
 - The MCP SDK refusal shape: `&mcp.CallToolResult{IsError: true, Content: []mcp.Content{&mcp.TextContent{Text: reason}}}`. Confirm with `go doc`. A handler that returns a Go `error` makes the call fail at the protocol level.
@@ -127,7 +127,7 @@ Build the test config with `storetest.Open(t)`, `reader.NewFixture(nil)` and `no
 
 ### `cmd/ruribot/main.go` (modify)
 Read every mcp-server key in S2:
-- **Reader.** `READER_MODE=live` (the default) needs `OPENCODE_API_KEY` and builds `reader.NewOpenCode(READER_BASE_URL, key, READER_MODEL, READER_AUTH, &http.Client{Timeout: 90 * time.Second})`. `fixture` builds `reader.NewFixture(LoadFixtures(READER_FIXTURES))`. Anything else is fatal.
+- **Reader.** `READER_MODE=live` (the default) needs `GEMINI_API_KEY` (fatal if empty; never log it) and builds `reader.NewGemini(READER_BASE_URL, key, READER_MODEL, &http.Client{Timeout: 90 * time.Second})`. Defaults: `READER_MODEL` = `gemini-3.5-flash-lite`, `READER_BASE_URL` = `https://generativelanguage.googleapis.com/v1beta` (S2). There is no `READER_AUTH`. `fixture` builds `reader.NewFixture(LoadFixtures(READER_FIXTURES))`. Anything else is fatal.
 - **Notifier.** `NOTIFY_ENABLED=true` needs both bot tokens and builds `notify.NewTelegram`. Otherwise `notify.NewLogOnly(log.Printf)`.
 - **Tellers.** Parse `TELLER_TELEGRAM_IDS` as comma-separated int64s. A bad entry is fatal; an empty list logs a warning.
 - **Cap.** `MAX_NEW_CASES_PER_DAY` defaults to 30.
@@ -140,10 +140,10 @@ Read every mcp-server key in S2:
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && go test ./internal/callerid/ -run Vector -v
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && go test ./internal/callerid/ -run Vector -v)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...)
 ! grep -n 'SPIKE STUB' -r ruribot-hermes/mcp-server/internal
 ```
 - `go test ./internal/mcpserver/ -v` shows the nine wrapper scenarios passing, not skipped.

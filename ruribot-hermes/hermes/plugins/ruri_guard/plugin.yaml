@@ -1,0 +1,6 @@
+# ruri_guard plugin manifest. PROBE build for SPIKE.md; prompt 13 replaces it.
+# The exact manifest keys are UNVERIFIED: SPIKE.md item 1 records the ones Hermes reads.
+name: ruri_guard
+version: 0.0.1-probe
+description: Ruri identity stamp (PROBE for SPIKE.md)
+entry: __init__.py

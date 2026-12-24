@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "08"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: ["06"]
@@ -28,7 +28,7 @@ Build two stdlib-only packages:
 Nothing is wired into `main` yet.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`. Existing: `internal/rules` (`OneLine`), `internal/policy`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`. Existing: `internal/rules` (`OneLine`), `internal/policy`.
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. **S13 (Reader) and S7 (Notifications and fixed texts) are the contract.** Also read **D5** (divergences), **D10** and **D12**.
 - Python reference: `loan-file-agent/app/app.py:61-79` (`PROMPT`), `:98-151` (`sniff`, `to_block`, `parse_json`, `read_live`), `:154-157` (`read_offline`).
 - `testdata/golden/prompt.txt` holds the exact Python `PROMPT` bytes. `testdata/golden/sidecars.json` maps sha256 → sidecar. `testdata/samples/B14/*.png` are real sample photos.
@@ -102,9 +102,9 @@ Go constants or functions with the S7 texts **exactly**:
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && go test ./internal/reader/ ./internal/notify/ -v
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./...
-cd ruribot-hermes/mcp-server && go list -f '{{join .Imports "\n"}}' ./internal/reader ./internal/notify | grep '\.' || true   # prints nothing (direct imports are stdlib or ruribot/…)
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && go test ./internal/reader/ ./internal/notify/ -v)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test ./...)
+(cd ruribot-hermes/mcp-server && go list -f '{{join .Imports "\n"}}' ./internal/reader ./internal/notify | grep '\.' || true)   # prints nothing (direct imports are stdlib or ruribot/…)
 ```

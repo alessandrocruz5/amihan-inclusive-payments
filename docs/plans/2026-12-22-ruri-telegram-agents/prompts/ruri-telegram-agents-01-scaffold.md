@@ -3,33 +3,33 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "01"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: high
 depends_on: []
 parallel_group: A
 files:
   create:
-    - CLAUDE.md
     - ruribot-hermes/CLAUDE.md
     - ruribot-hermes/mcp-server/go.mod
     - ruribot-hermes/mcp-server/go.sum
     - ruribot-hermes/mcp-server/cmd/ruribot/main.go
     - ruribot-hermes/mcp-server/internal/mcpserver/server.go
     - ruribot-hermes/mcp-server/internal/mcpserver/server_test.go
-  modify: []
+  modify:
+    - CLAUDE.md
   delete: []
 ---
 # 01 · Scaffold, profile, two MCP endpoints with spike stubs
 
 ## Task
-Create the repo profile, the `ruribot-hermes/` folder rules, and a Go module whose single binary serves **two MCP endpoints** over Streamable HTTP: `/mcp/customer` and `/mcp/teller`. Each endpoint has its own bearer token. Each also gets the stub tools the Hermes spike (prompt 03, gate G1) needs:
+Extend the existing repo profile, create the `ruribot-hermes/` folder rules, and a Go module whose single binary serves **two MCP endpoints** over Streamable HTTP: `/mcp/customer` and `/mcp/teller`. Each endpoint has its own bearer token. Each also gets the stub tools the Hermes spike (prompt 03, gate G1) needs:
 - to prove the identity stamp reaches the server;
 - to prove a Telegram photo path is readable through the shared mount;
 - to prove `approvals.tools: ask` works.
 
 ## Context
-- Repo root: `/home/apa/Code/amihan-inclusive-payments`, branch `ruri-bot-proto`. Delivery is local, so don't commit.
+- Repo root: the output of `git rev-parse --show-toplevel`, branch `ruri-bot-proto`. Delivery is local, so don't commit.
 - Plan (the contract): `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S1** (layout), **S2** (env), **S3–S5** (tools and stamp) and the **End-to-end verification** block before you start.
 - Toolchain: go 1.27.1. Module path: `ruribot`, at `ruribot-hermes/mcp-server/`.
 - Dependency (D20): `github.com/modelcontextprotocol/go-sdk`. Run `go get github.com/modelcontextprotocol/go-sdk@latest`, then `go doc github.com/modelcontextprotocol/go-sdk/mcp` to confirm the API before writing. Expected shapes (follow `go doc` and the compiler if they differ):
@@ -41,11 +41,14 @@ Create the repo profile, the `ruribot-hermes/` folder rules, and a Go module who
 
 ### Files
 
-**1. `CLAUDE.md` (repo root, new).** The repo profile read by `/plan-feature`, `/audit-plan` and `/build-unit`. Write exactly these five headings:
-- `## Project`: one paragraph: "Inclusive Payments prototype (Talino Fintech Foundry branding). `ruribot-hermes/` is the Telegram build: Customer Ruri (borrowers) and Teller Ruri (tellers) on Hermes Agent, with a Go MCP server, Postgres and a Telegram Mini App for teller decisions. `loan-file-agent/` is the Python reference implementation; `ruri-bot/` is the original prototype. No Jira key."
-- `## Workflow`: `Delivery: local`, `Plans: docs/plans`.
-- `## Commands`: copy the 7 lines under `# ## Commands (D19)` in the plan's End-to-end verification block, verbatim, as a bash code block.
-- `## High-stakes paths`:
+**1. `CLAUDE.md` (repo root, existing: modify, never rewrite).** The repo profile read by `/plan-feature`, `/audit-plan` and `/build-unit`. It already has six headings for `ruri-bot/prototype`: `## Project`, `## Workflow`, `## Commands`, `## Review constraints`, `## High-stakes paths`, `## Hidden coupling`. **Keep every existing line verbatim**, above all `## Review constraints` (the synthetic-only gate, retention, rate limit). Add no heading and remove none. Add only:
+- `## Project`: after the existing text, one paragraph: "`ruribot-hermes/` is the Telegram build: Customer Ruri (borrowers) and Teller Ruri (tellers) on Hermes Agent, with a Go MCP server, Postgres and a Telegram Mini App for teller decisions. `loan-file-agent/` is the Python reference implementation. `hermes-ruribot/` is an earlier Hermes deployment, not part of this build."
+- `## Workflow`: unchanged (`Delivery: local`, `Plans: docs/plans` are already there).
+- `## Commands`: after the existing list, the line "Run from the repo root, for `ruribot-hermes/`:" and then the 7 lines under `# ## Commands (D19)` in the plan's End-to-end verification block, verbatim, as a bash code block.
+- `## Review constraints`: append, each prefixed with `` `ruribot-hermes/`: ``:
+  - "Synthetic documents only (PROBLEM.md §8 Q5). No agent tool approves, declines or decides; tellers decide only in the Mini App (plan D2)."
+  - "Borrower data is deleted after 30 days without case activity: `store.Purge` (startup and daily) for Postgres, and the compose `pruner` for Hermes sessions, logs and media cache (ruri-telegram-agents plan D24). Keep both. A failed run extends retention, so never state 30 days as a guarantee."
+- `## High-stakes paths`: append:
   - `ruribot-hermes/mcp-server/internal/store/**`
   - `ruribot-hermes/mcp-server/internal/callerid/**`
   - `ruribot-hermes/mcp-server/internal/mcpserver/audit.go`
@@ -56,15 +59,16 @@ Create the repo profile, the `ruribot-hermes/` folder rules, and a Go module who
   - `ruribot-hermes/hermes/plugins/ruri_guard/**`
   - `ruribot-hermes/hermes/*/config.example.yaml`
   - `ruribot-hermes/hermes/*/SOUL.md`
-- `## Hidden coupling`:
+- `## Hidden coupling`: append:
   - (a) MCP tool names and JSON fields (plan S3/S4) ↔ `hermes/*/SOUL.md`, `hermes/teller/skills/loan-review/SKILL.md`, `setup-cron.sh`, `cmd/smoke`.
   - (b) The stamp format (S5) ↔ `hermes/plugins/ruri_guard/__init__.py` and `internal/callerid`, kept in step by shared test vectors.
   - (c) Env keys (S2) ↔ `ruribot-hermes/.env.example`, `docker-compose.yml`, `hermes/*/config.example.yaml`, Go `os.Getenv`, plugin `os.environ`.
   - (d) `internal/policy/agri.yaml` and `internal/core/seed/*.csv` are byte copies of `loan-file-agent/app/policy.yaml` and `data/bank_export/*.csv`; `testdata/golden/prompt.txt` = the Python `PROMPT`.
   - (e) `HERMES_MEDIA_PREFIX`/`ROOT` ↔ the Hermes cache layout recorded in `ruribot-hermes/SPIKE.md` ↔ the compose mount.
   - (f) `loan-file-agent/` and `ruri-bot/` are read-only references.
+  - (g) The compose `pruner` paths ↔ the Hermes data layout recorded in `ruribot-hermes/SPIKE.md` items 2 and 12; `store.RetentionDays` ↔ the pruner's `-mtime` ↔ the privacy notice (S7) ↔ the README.
 
-  Nothing else. Don't add rules that conflict with `loan-file-agent/CLAUDE.md`.
+  Nothing else. Don't add rules that conflict with `loan-file-agent/CLAUDE.md`. Check your work with `git diff CLAUDE.md`: it must show only added lines.
 
 **2. `ruribot-hermes/CLAUDE.md` (new).** Short bullets:
 - **Source of truth:** the plan above. Where it deviates from `docs/hermes-setup.md`, the plan wins.
@@ -136,11 +140,13 @@ Create the repo profile, the `ruribot-hermes/` folder rules, and a Go module who
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && go test ./...
-cd ruribot-hermes/mcp-server && go build -o /tmp/ruribot ./cmd/ruribot && (MCP_CUSTOMER_TOKEN=short MCP_TELLER_TOKEN=short /tmp/ruribot; test $? -ne 0)
-grep -c '^## ' CLAUDE.md   # 5
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && go test ./...)
+(cd ruribot-hermes/mcp-server && go build -o /tmp/ruribot ./cmd/ruribot && (MCP_CUSTOMER_TOKEN=short MCP_TELLER_TOKEN=short /tmp/ruribot; test $? -ne 0))
+grep -c '^## ' CLAUDE.md   # 6
+git diff --numstat CLAUDE.md | awk '{exit !($2 == 0)}'   # no existing line removed
+grep -c 'LIVE_PROCESSING_APPROVED' CLAUDE.md   # 1 (prototype constraints kept)
 ```
 - `MCP_CUSTOMER_TOKEN=$(openssl rand -hex 32) MCP_TELLER_TOKEN=$(openssl rand -hex 32) /tmp/ruribot` starts, and `curl -s localhost:9000/healthz` prints `ok`.
 - `curl -s -o /dev/null -w '%{http_code}' -X POST localhost:9000/mcp/customer` prints `401`.

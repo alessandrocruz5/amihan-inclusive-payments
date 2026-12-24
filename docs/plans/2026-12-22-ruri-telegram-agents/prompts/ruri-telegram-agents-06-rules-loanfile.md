@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "06"
 unit:
-status: todo
+status: done
 model: opus
 effort: high
 depends_on: ["05"]
@@ -25,7 +25,7 @@ files:
 Finish the Go port of the Python rules: cross-checks, exact-name bank lookup, the cited loan file, the re-check comparison and an `Assess` aggregate. Extend the golden test so that, for every fixture, the flags, lookup, re-check and **loan-file markdown (byte for byte)** match. Every Go loan file must also pass the three compliance hard checks.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`. Prompt 05 created `internal/policy` and `internal/rules/{names,clean,evaluate,messages,golden_test}.go`. Use their types (`Doc`, `NamedDoc`, `Item`, `Problem`, `policy.Product`) unchanged.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`. Prompt 05 created `internal/policy` and `internal/rules/{names,clean,evaluate,messages,golden_test}.go`. Use their types (`Doc`, `NamedDoc`, `Item`, `Problem`, `policy.Product`) unchanged.
 - Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S10** (match the signatures), **S11** and **S12** (all 14 traps; #4, #5, #6, #12, #13 and #14 matter most here).
 - Python source to port, read in full:
   - `loan-file-agent/app/crosscheck.py`
@@ -86,9 +86,9 @@ Finish the Go port of the Python rules: cross-checks, exact-name bank lookup, th
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && go test ./...
-cd ruribot-hermes/mcp-server && go test ./internal/rules/ -run Golden -v | grep -c -- '--- PASS: TestGolden/'   # 21
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && go test ./...)
+(cd ruribot-hermes/mcp-server && go test ./internal/rules/ -run Golden -v | grep -c -- '--- PASS: TestGolden/')   # 21
 ```
 - B18's Go loan file contains `[record: customers.csv#C0007]`, and B17's contains `Past loans: 3 (2 paid on time, 0 paid late, 1 open) [record: loans.csv#L0101,L0102,L0103]`.

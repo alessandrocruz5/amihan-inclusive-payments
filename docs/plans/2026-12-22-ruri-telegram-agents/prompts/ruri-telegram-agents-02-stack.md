@@ -3,7 +3,7 @@ type: prompt
 plan: "[[2026-12-22-ruri-telegram-agents]]"
 id: "02"
 unit:
-status: todo
+status: done
 model: sonnet
 effort: medium
 depends_on: ["01"]
@@ -24,7 +24,7 @@ files:
 Write the Go image, the compose stack with five services (postgres, mcp-server, hermes-customer, hermes-teller, caddy), the Caddyfile that exposes **only** the Mini App over HTTPS, the compose-level env template and the folder's `.gitignore`. No Go code changes. Prompt 03 adds the Hermes configs; prompt 15 adds the egress proxy and networks.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S1**, **S2** (every key and who reads it), **D6** (two Hermes containers), **D8** (read-only media mount), **D16** (Caddy, `/app/*` only) and **D17**.
+- Repo root: the output of `git rev-parse --show-toplevel`. Plan: `docs/plans/2026-12-22-ruri-telegram-agents/2026-12-22-ruri-telegram-agents.md`. Read **S1**, **S2** (every key and who reads it), **D6** (two Hermes containers), **D8** (read-only media mount), **D16** (Caddy, `/app/*` only) and **D17**.
 - Prompt 01 built `ruribot-hermes/mcp-server` (module `ruribot`, binary `./cmd/ruribot`). It serves `/mcp/customer`, `/mcp/teller` and `/healthz` on `MCP_ADDR` (`:9000`). Prompt 12 adds the Mini App listener on `APP_ADDR` (`:8080`).
 - Hermes image facts (docs): image `nousresearch/hermes-agent:<tag>`, data dir `/opt/data`, `command: gateway run`, CLI at `/opt/hermes/.venv/bin/hermes`. Never point two gateways at one data dir.
 
@@ -117,5 +117,5 @@ docker compose -f ruribot-hermes/docker-compose.yml config -q
 docker build -q ruribot-hermes/mcp-server >/dev/null
 docker compose -f ruribot-hermes/docker-compose.yml config --format json | python3 -I -c "import json,sys; s=json.load(sys.stdin)['services']; pub={n:[p.get('published') for p in v.get('ports',[])] for n,v in s.items() if v.get('ports')}; assert pub=={'caddy':['80','443']}, pub; print('ok')"
 docker run --rm -v "$PWD/ruribot-hermes/Caddyfile:/etc/caddy/Caddyfile:ro" -e RURI_PUBLIC_HOST=example.test caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
-cd ruribot-hermes && git check-ignore -q .env hermes/customer/config.yaml hermes/customer/cache/x hermes/teller/sessions/x && ! git check-ignore -q hermes/customer/config.example.yaml hermes/teller/skills/loan-review/SKILL.md
+(cd ruribot-hermes && for p in .env hermes/customer/config.yaml hermes/customer/cache/x hermes/teller/sessions/x; do git check-ignore -q "$p" || exit 1; done; for p in hermes/customer/config.example.yaml hermes/teller/skills/loan-review/SKILL.md; do ! git check-ignore -q "$p" || exit 1; done)
 ```

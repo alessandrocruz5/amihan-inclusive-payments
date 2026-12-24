@@ -26,7 +26,7 @@ files:
 Build the Telegram Mini App where a **teller, not an agent**, reviews a loan file and approves, declines or asks for more. Every API call is authenticated by Telegram-signed `initData`, checked with the teller bot token, and the user must be in `TELLER_TELEGRAM_IDS`. The decision is recorded in one transaction together with its audit row (`store.Decide`). Then the borrower is notified through the customer bot. Serve the app on its own listener, `APP_ADDR`.
 
 ## Context
-- Repo root `/home/apa/Code/amihan-inclusive-payments`. Module `ruribot` at `ruribot-hermes/mcp-server`.
+- Repo root: the output of `git rev-parse --show-toplevel`. Module `ruribot` at `ruribot-hermes/mcp-server`.
 - Existing:
   - `internal/caseview` (P11: `Load` → the S4 detail body).
   - `internal/store` (S9: `Decide`, `DocumentFile`, `AddAudit`, `AddNotification`, `AddEvent`, `ErrWrongStatus`, `ErrStaleVersion`, `ErrNotFound`).
@@ -136,9 +136,9 @@ func Build(fields map[string]string, botToken string) string   // returns a full
 
 ## Done when
 ```bash
-cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)"
-cd ruribot-hermes/mcp-server && go vet ./...
-cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...
+(cd ruribot-hermes/mcp-server && test -z "$(gofmt -l .)")
+(cd ruribot-hermes/mcp-server && go vet ./...)
+(cd ruribot-hermes/mcp-server && TEST_DATABASE_URL='postgres://postgres:test@localhost:55432/postgres?sslmode=disable' go test -race ./...)
 ! grep -nE 'innerHTML|insertAdjacentHTML|outerHTML|document\.write|eval\(' ruribot-hermes/mcp-server/internal/miniapp/static/*
 ! grep -rn '"ruribot/internal/miniapp"' ruribot-hermes/mcp-server/internal/mcpserver ruribot-hermes/mcp-server/internal/caseview
 ```
